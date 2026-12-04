@@ -1,3 +1,12 @@
+🎬 AegisSOC Project Demo
+
+> **Want to see AegisSOC in action?**
+>
+> Watch our project demonstration to explore the platform, its security monitoring capabilities, AI-powered alert analysis, and integrated SOC architecture.
+>
+> 🚀 **(https://sovereignscyber.github.io/AegisSOC-/AegisSOC-Demo-Compressed.mp4)**
+
+
 # AegisSOC — Public Edition
 
 A source-only, documentation-first edition of a Wazuh-based Security Operations
