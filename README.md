@@ -979,3 +979,27 @@ The laboratory table is included only to document the original educational
 environment. It is not a deployment recipe. The project is not production-ready,
 the G0 gate remains NO-GO, and no live end-to-end validation is claimed for this
 Public Edition.
+## Third-Party Tools & Resources
+
+AegisSOC integrates with several open-source security tools and projects. The following resources provide access to the official source code, downloads, and installation documentation.
+
+| Tool | Purpose | Official Resource |
+|---|---|---|
+| **SOCFortress Wazuh Rules** | Community-maintained Wazuh detection rules and integrations used as an additional detection resource. | [GitHub Repository](https://github.com/socfortress/Wazuh-Rules) · [Download ZIP](https://github.com/socfortress/Wazuh-Rules/archive/refs/heads/main.zip) |
+| **DVWA** | Damn Vulnerable Web Application, used as a controlled web security testing environment for validating web attack detection. | [GitHub Repository](https://github.com/digininja/DVWA) · [Download ZIP](https://github.com/digininja/DVWA/archive/refs/heads/master.zip) |
+
+### Installation Resources
+
+**SOCFortress Wazuh Rules**
+- Official repository: https://github.com/socfortress/Wazuh-Rules
+- Review the installation instructions before deploying.
+- Back up existing Wazuh rules and check for duplicate Rule IDs before installation.
+
+**DVWA**
+- Official repository: https://github.com/digininja/DVWA
+- Follow the official installation guide.
+- Deploy only in an isolated, authorized lab environment. Never expose DVWA to the public Internet.
+
+### Third-Party Attribution
+
+SOCFortress Wazuh Rules and DVWA are independent open-source projects maintained by their respective owners and contributors. They are not owned by the AegisSOC project. Please refer to each project's repository for its license, usage terms, and contribution guidelines.
