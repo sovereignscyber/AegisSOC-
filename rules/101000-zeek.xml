@@ -1,0 +1,324 @@
+<!--
+  101000-101099 : Zeek network security monitoring (NGFW replacement)
+  Managed by wazuh-siem-hardening
+
+  Zeek writes JSON logs (LogAscii::use_json = T) to
+  /opt/zeek/logs/current/*.log.  Zeek 9 JSON output has no "_path"
+  field, so each root rule keys on a field the matching stream emits.
+
+  NOTE: multiple top-level <group> blocks -> no XML declaration.
+-->
+
+<group name="local,zeek,network,">
+
+  <!-- ==================== Connection log ==================== -->
+
+  <rule id="101000" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="conn_state" type="pcre2">.+</field>
+    <description>Zeek connection record</description>
+  </rule>
+
+  <!-- >= 10 MB outbound payload (8+ digit byte count). -->
+  <rule id="101001" level="10">
+    <if_sid>101000</if_sid>
+    <field name="orig_bytes" type="pcre2">^[0-9]{8,}$</field>
+    <description>Large outbound transfer: $(orig_bytes) bytes from $(id.orig_h) to $(id.resp_h):$(id.resp_p)</description>
+    <mitre>
+      <id>T1041</id>
+      <id>T1048</id>
+    </mitre>
+    <group>attack_indicator,exfiltration,</group>
+  </rule>
+
+  <rule id="101002" level="8">
+    <if_sid>101000</if_sid>
+    <field name="duration" type="pcre2">^[0-9]{4,}(\.[0-9]+)?$</field>
+    <description>Very long connection ($(duration)s) from $(id.orig_h) to $(id.resp_h) - possible C2 tunnel</description>
+    <mitre>
+      <id>T1071</id>
+      <id>T1571</id>
+    </mitre>
+    <group>attack_indicator,c2,</group>
+  </rule>
+
+  <rule id="101003" level="10" frequency="50" timeframe="60" ignore="120">
+    <if_matched_sid>101000</if_matched_sid>
+    <field name="conn_state" type="pcre2">^(S0|REJ|RSTO|RSTR)$</field>
+    <same_source_ip />
+    <description>Port scan: 50+ failed connections from $(id.orig_h) in 60s</description>
+    <mitre>
+      <id>T1046</id>
+      <id>T1595</id>
+    </mitre>
+    <group>attack_indicator,recon,</group>
+  </rule>
+
+  <rule id="101004" level="13">
+    <if_sid>101000</if_sid>
+    <field name="id.resp_p" type="pcre2">^(23|445|3389|5900|6379|9200|11211)$</field>
+    <field name="id.orig_h" negate="yes" type="pcre2">^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.|127\.)</field>
+    <description>External host $(id.orig_h) connected to exposed service port $(id.resp_p)</description>
+    <mitre>
+      <id>T1021</id>
+      <id>T1133</id>
+    </mitre>
+    <group>attack_indicator,exposure,</group>
+  </rule>
+
+  <!-- ==================== DNS log ==================== -->
+
+  <rule id="101010" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="query" type="pcre2">.+</field>
+    <description>Zeek DNS record</description>
+  </rule>
+
+  <rule id="101011" level="10">
+    <if_sid>101010</if_sid>
+    <field name="query" type="pcre2">^.{45,}$</field>
+    <description>Abnormally long DNS query from $(id.orig_h): $(query)</description>
+    <mitre>
+      <id>T1071.004</id>
+      <id>T1048</id>
+    </mitre>
+    <group>attack_indicator,dns,tunneling,</group>
+  </rule>
+
+  <rule id="101012" level="12">
+    <if_sid>101010</if_sid>
+    <field name="query" type="pcre2">^[a-z0-9]{28,}\.</field>
+    <description>High-entropy DNS label from $(id.orig_h): $(query) - possible DNS tunneling / DGA</description>
+    <mitre>
+      <id>T1071.004</id>
+      <id>T1568.002</id>
+    </mitre>
+    <group>attack_indicator,dns,tunneling,</group>
+  </rule>
+
+  <rule id="101013" level="9" frequency="30" timeframe="60" ignore="120">
+    <if_matched_sid>101010</if_matched_sid>
+    <field name="rcode">^NXDOMAIN$</field>
+    <same_source_ip />
+    <description>DNS DGA behaviour: 30+ NXDOMAIN replies to $(id.orig_h) in 60s</description>
+    <mitre>
+      <id>T1568.002</id>
+      <id>T1071.004</id>
+    </mitre>
+    <group>attack_indicator,dns,</group>
+  </rule>
+
+  <rule id="101014" level="8">
+    <if_sid>101010</if_sid>
+    <field name="qtype_name">^TXT$</field>
+    <field name="query" type="pcre2">^.{30,}$</field>
+    <description>Long TXT query from $(id.orig_h): $(query) - data-over-DNS pattern</description>
+    <mitre>
+      <id>T1048</id>
+      <id>T1071.004</id>
+    </mitre>
+    <group>attack_indicator,dns,tunneling,</group>
+  </rule>
+
+  <!-- ==================== HTTP log ==================== -->
+
+  <rule id="101020" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="method" type="pcre2">.+</field>
+    <description>Zeek HTTP record</description>
+  </rule>
+
+  <rule id="101021" level="8">
+    <if_sid>101020</if_sid>
+    <field name="user_agent" type="pcre2">(?i)(sqlmap|nikto|nmap|masscan|zgrab|nessus|openvas|dirbuster|gobuster|wfuzz|hydra|metasploit|python-requests|go-http-client|curl/|wget/)</field>
+    <description>Attack tool user-agent from $(id.orig_h): $(user_agent)</description>
+    <mitre>
+      <id>T1595</id>
+      <id>T1046</id>
+    </mitre>
+    <group>attack_indicator,recon,web,</group>
+  </rule>
+
+  <rule id="101022" level="13">
+    <if_sid>101020</if_sid>
+    <field name="uri" type="pcre2">(?i)(union(%20|\s|\+)+(all(%20|\s|\+)+)?select|information_schema|sleep\(|benchmark\(|load_file\(|into(\s|\+)+outfile|\.\./\.\./|%2e%2e%2f|&lt;script|javascript:|onerror=|/etc/passwd|\$\{jndi:|%24%7bjndi)</field>
+    <description>WEB ATTACK at L7 from $(id.orig_h): $(method) $(host)$(uri)</description>
+    <mitre>
+      <id>T1190</id>
+      <id>T1059.007</id>
+    </mitre>
+    <group>attack_indicator,web,pci_dss_6.5,pci_dss_11.4,</group>
+  </rule>
+
+  <rule id="101023" level="11">
+    <if_sid>101020</if_sid>
+    <field name="status_code" type="pcre2">^(500|502|503)$</field>
+    <field name="uri" type="pcre2">(?i)(\.php|\.jsp|\.aspx|\.cgi)</field>
+    <description>Repeated server errors on dynamic page $(uri) - possible exploitation</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>attack_indicator,web,</group>
+  </rule>
+
+  <!-- ==================== TLS / x509 ==================== -->
+
+  <rule id="101030" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="ssl_history" type="pcre2">.+</field>
+    <description>Zeek TLS record</description>
+  </rule>
+
+  <rule id="101031" level="8">
+    <if_sid>101030</if_sid>
+    <field name="validation_status" type="pcre2">.+</field>
+    <description>Invalid TLS certificate from $(id.resp_h) (SNI $(server_name)): $(validation_status)</description>
+    <mitre>
+      <id>T1587.001</id>
+      <id>T1573</id>
+    </mitre>
+    <group>attack_indicator,tls,</group>
+  </rule>
+
+  <rule id="101032" level="7">
+    <if_sid>101030</if_sid>
+    <field name="version" type="pcre2">^(TLSv1|TLSv1\.1|SSLv3|SSLv2)$</field>
+    <description>Obsolete TLS version $(version) used by $(id.resp_h) (SNI $(server_name))</description>
+    <mitre>
+      <id>T1040</id>
+    </mitre>
+    <group>policy,tls,</group>
+  </rule>
+
+  <!-- ==================== Files ==================== -->
+
+  <rule id="101040" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="fuid" type="pcre2">.+</field>
+    <description>Zeek file record</description>
+  </rule>
+
+  <rule id="101041" level="10">
+    <if_sid>101040</if_sid>
+    <field name="mime_type" type="pcre2">(?i)(x-dosexec|x-executable|x-elf|x-msdownload|x-sharedlib)</field>
+    <description>Executable file transferred: $(filename) ($(mime_type)) between $(id.orig_h) and $(id.resp_h)</description>
+    <mitre>
+      <id>T1105</id>
+      <id>T1204</id>
+    </mitre>
+    <group>attack_indicator,malware,</group>
+  </rule>
+
+  <rule id="101042" level="9">
+    <if_sid>101040</if_sid>
+    <field name="mime_type" type="pcre2">(?i)(x-msdownload|x-dosexec|application/x-msi)</field>
+    <field name="filename" type="pcre2">(?i)\.(exe|dll|scr|ps1|vbs|js|hta|jar|msi)$</field>
+    <description>Suspicious executable download: $(filename) from $(id.resp_h)</description>
+    <mitre>
+      <id>T1204.002</id>
+    </mitre>
+    <group>attack_indicator,malware,</group>
+  </rule>
+
+  <!-- ==================== Notices / anomalies ==================== -->
+
+  <rule id="101050" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="note" type="pcre2">.+</field>
+    <description>Zeek notice</description>
+  </rule>
+
+  <rule id="101051" level="11">
+    <if_sid>101050</if_sid>
+    <field name="note" type="pcre2">(?i)(scan|attack|exploit|malicious|drop|block)</field>
+    <description>Zeek notice: $(note) - $(msg)</description>
+    <mitre>
+      <id>T1595</id>
+    </mitre>
+    <group>attack_indicator,zeek_notice,</group>
+  </rule>
+
+  <rule id="101052" level="10">
+    <if_sid>101050</if_sid>
+    <field name="note" type="pcre2">(?i)(ssl|invalid|expired|cert)</field>
+    <description>Zeek TLS notice: $(note) - $(msg)</description>
+    <mitre>
+      <id>T1587.001</id>
+    </mitre>
+    <group>attack_indicator,tls,</group>
+  </rule>
+
+  <rule id="101060" level="3">
+    <decoded_as>json</decoded_as>
+    <field name="name" type="pcre2">.+</field>
+    <description>Zeek protocol anomaly: $(name) $(addl)</description>
+    <group>zeek_weird,</group>
+  </rule>
+
+  <rule id="101061" level="6">
+    <if_sid>101060</if_sid>
+    <field name="name" type="pcre2">(?i)dns</field>
+    <description>DNS protocol anomaly: $(name) $(addl)</description>
+    <mitre>
+      <id>T1071.004</id>
+    </mitre>
+    <group>attack_indicator,dns,</group>
+  </rule>
+
+<!-- ==================== Threat-intel lookups ==================== -->
+<!-- Children of 101010/101020/101030: the Zeek root rules load in this
+     file, which is read after 100900, so a standalone TI rule there was
+     always shadowed by 101010/101020/101030. -->
+
+<rule id="100920" level="14">
+    <if_sid>101010</if_sid>
+    <list field="query" lookup="match_key">etc/lists/malicious-domain</list>
+    <description>Zeek DNS: lookup of malicious domain $(query)</description>
+    <mitre>
+      <id>T1071.004</id>
+      <id>T1568</id>
+    </mitre>
+    <group>attack_indicator,ti_hit,dns,</group>
+  </rule>
+
+<rule id="100921" level="13">
+    <if_sid>101020</if_sid>
+    <list field="host" lookup="match_key">etc/lists/malicious-domain</list>
+    <description>Zeek HTTP: request to malicious domain $(host)</description>
+    <mitre>
+      <id>T1071.001</id>
+    </mitre>
+    <group>attack_indicator,ti_hit,web,</group>
+  </rule>
+
+<rule id="100922" level="13">
+    <if_sid>101030</if_sid>
+    <list field="server_name" lookup="match_key">etc/lists/malicious-domain</list>
+    <description>Zeek TLS: SNI $(server_name) is a known malicious domain</description>
+    <mitre>
+      <id>T1071.001</id>
+      <id>T1573</id>
+    </mitre>
+    <group>attack_indicator,ti_hit,c2,</group>
+  </rule>
+
+  <!-- ==================== SSH ==================== -->
+
+  <rule id="101070" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="auth_attempts" type="pcre2">.+</field>
+    <description>Zeek SSH record</description>
+  </rule>
+
+  <rule id="101071" level="10">
+    <if_sid>101070</if_sid>
+    <field name="auth_success">^false$</field>
+    <field name="auth_attempts" type="pcre2">^([5-9]|[1-9][0-9]+)$</field>
+    <description>SSH brute force seen by Zeek: $(auth_attempts) attempts from $(id.orig_h) to $(id.resp_h)</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>attack_indicator,brute_force,</group>
+  </rule>
+
+</group>

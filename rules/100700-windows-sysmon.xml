@@ -1,0 +1,200 @@
+<!--
+  100700-100799 : Windows agents (Security log + Sysmon)
+  Only fires for agents that actually forward Windows events.
+  Managed by wazuh-siem-hardening
+-->
+<group name="local,">
+
+  <!-- ================= Sysmon: process creation (event 1) ================= -->
+  <rule id="100700" level="0">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^1$</field>
+    <description>Sysmon process creation</description>
+  </rule>
+
+  <rule id="100701" level="15">
+    <if_sid>100700</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)mimikatz|procdump.*lsass|ntds\.dit|secretsdump</field>
+    <description>CREDENTIAL DUMPING tool executed on $(win.system.computer): $(win.eventdata.image)</description>
+    <mitre>
+      <id>T1003.001</id>
+      <id>T1003.003</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_10.2.2,</group>
+  </rule>
+
+  <rule id="100702" level="13">
+    <if_sid>100700</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(-enc|-encodedcommand)\s+[A-Za-z0-9+/=]{20,}</field>
+    <description>PowerShell ENCODED command executed on $(win.system.computer)</description>
+    <mitre>
+      <id>T1059.001</id>
+      <id>T1027</id>
+    </mitre>
+    <group>attack_indicator,</group>
+  </rule>
+
+  <rule id="100703" level="12">
+    <if_sid>100700</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(certutil.*-urlcache|bitsadmin.*/transfer|mshta|regsvr32.*/i:http|rundll32.*javascript|InstallUtil|wmic.*process.*call.*create)</field>
+    <description>LOLBin download/execution on $(win.system.computer): $(win.eventdata.commandLine)</description>
+    <mitre>
+      <id>T1105</id>
+      <id>T1218.005</id>
+    </mitre>
+    <group>attack_indicator,</group>
+  </rule>
+
+  <rule id="100704" level="14">
+    <if_sid>100700</if_sid>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)(winword|excel|powerpnt|outlook)\.exe</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)(powershell|cmd|wscript|cscript|mshta|rundll32)\.exe</field>
+    <description>Office application spawned a shell on $(win.system.computer) - phishing / macro execution</description>
+    <mitre>
+      <id>T1566.001</id>
+      <id>T1204.002</id>
+    </mitre>
+    <group>attack_indicator,</group>
+  </rule>
+
+  <rule id="100705" level="13">
+    <if_sid>100700</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(vssadmin.*delete|wbadmin.*delete|bcdedit.*recoveryenabled|schtasks.*\/create|cipher.*\/w)</field>
+    <description>RANSOMWARE preparation indicator on $(win.system.computer)</description>
+    <mitre>
+      <id>T1490</id>
+      <id>T1486</id>
+    </mitre>
+    <group>attack_indicator,</group>
+  </rule>
+
+  <rule id="100706" level="12">
+    <if_sid>100700</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(whoami|net\s+user|net\s+group|nltest|adfind|bloodhound|net\s+view)</field>
+    <description>Active Directory reconnaissance on $(win.system.computer): $(win.eventdata.commandLine)</description>
+    <mitre>
+      <id>T1087</id>
+      <id>T1069</id>
+    </mitre>
+    <group>pci_dss_11.4,</group>
+  </rule>
+
+  <!-- ================= Sysmon: LSASS access (event 10) ================= -->
+  <rule id="100710" level="15">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^10$</field>
+    <field name="win.eventdata.targetImage" type="pcre2">(?i)lsass\.exe</field>
+    <field name="win.eventdata.sourceImage" type="pcre2">(?i)(mimikatz|procdump|taskmgr|powershell|rundll32|sqlservr)\.exe</field>
+    <description>Suspicious LSASS memory access on $(win.system.computer) by $(win.eventdata.sourceImage)</description>
+    <mitre>
+      <id>T1003.001</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_10.2.2,</group>
+  </rule>
+
+  <!-- ================= Security log ================= -->
+  <rule id="100720" level="10" frequency="10" timeframe="120" ignore="300">
+    <if_matched_group>windows</if_matched_group>
+    <field name="win.system.eventID">^4625$</field>
+    <same_source_ip />
+    <description>Windows brute force: 10+ failed logons (4625) on $(win.system.computer)</description>
+    <mitre>
+      <id>T1110.003</id>
+    </mitre>
+    <group>attack_indicator,</group>
+  </rule>
+
+  <rule id="100721" level="12">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^4648$</field>
+    <description>Explicit credential use (4648) on $(win.system.computer) - lateral movement</description>
+    <mitre>
+      <id>T1078</id>
+      <id>T1550</id>
+    </mitre>
+    <group>attack_indicator,</group>
+  </rule>
+
+  <rule id="100722" level="15">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^1102$</field>
+    <description>SECURITY LOG CLEARED (1102) on $(win.system.computer) - anti-forensics</description>
+    <mitre>
+      <id>T1070.001</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_10.5.5,</group>
+  </rule>
+
+  <rule id="100723" level="13">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^104$</field>
+    <description>System event log cleared (104) on $(win.system.computer)</description>
+    <mitre>
+      <id>T1070.001</id>
+    </mitre>
+    <group>attack_indicator,</group>
+  </rule>
+
+  <rule id="100724" level="11">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID" type="pcre2">^(7045|4697)$</field>
+    <description>New Windows service installed on $(win.system.computer): $(win.eventdata.serviceName)</description>
+    <mitre>
+      <id>T1543.003</id>
+    </mitre>
+    <group>attack_indicator,</group>
+  </rule>
+
+  <rule id="100725" level="10">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID" type="pcre2">^(4698|4702)$</field>
+    <description>Scheduled task created/modified on $(win.system.computer)</description>
+    <mitre>
+      <id>T1053.005</id>
+    </mitre>
+    <group>attack_indicator,</group>
+  </rule>
+
+  <rule id="100726" level="11">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^4720$</field>
+    <description>New local user account created on $(win.system.computer): $(win.eventdata.targetUserName)</description>
+    <mitre>
+      <id>T1136.001</id>
+    </mitre>
+    <group>attack_indicator,</group>
+  </rule>
+
+  <rule id="100727" level="12">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^4732$</field>
+    <description>Account added to a privileged local group on $(win.system.computer)</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+    <group>attack_indicator,</group>
+  </rule>
+
+  <rule id="100728" level="13">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^4662$</field>
+    <field name="win.eventdata.properties" type="pcre2">(?i)(1131f6aa-9c07-11d1-f79f-00c04fc2dcd2|1131f6ad-9c07-11d1-f79f-00c04fc2dcd2)</field>
+    <description>DCSync / directory replication attempt (4662) on $(win.system.computer)</description>
+    <mitre>
+      <id>T1003.006</id>
+    </mitre>
+    <group>attack_indicator,</group>
+  </rule>
+
+  <rule id="100729" level="12">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^4688$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(net\s+user\s+\S+\s+\S+\s+/add|net\s+localgroup\s+administrators)</field>
+    <description>Local account manipulation via command line on $(win.system.computer)</description>
+    <mitre>
+      <id>T1136.001</id>
+    </mitre>
+    <group>attack_indicator,</group>
+  </rule>
+
+</group>

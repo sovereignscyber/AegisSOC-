@@ -1,0 +1,95 @@
+<!--
+  100800-100899 : SIEM self-defence, vulnerability intel, global correlation
+  Managed by wazuh-siem-hardening
+-->
+<group name="local,selfdefense,correlation,">
+
+  <!-- ============ Vulnerability management ============ -->
+  <rule id="100800" level="12">
+    <if_sid>23503,23504,23505,23506</if_sid>
+    <field name="vulnerability.severity" type="pcre2">(?i)critical</field>
+    <description>CRITICAL vulnerability detected: $(vulnerability.cve) on $(agent.name)</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_6.1,pci_dss_11.2,</group>
+  </rule>
+
+  <rule id="100801" level="8">
+    <if_sid>23503,23504,23505,23506</if_sid>
+    <field name="vulnerability.severity" type="pcre2">(?i)high</field>
+    <description>High severity vulnerability detected: $(vulnerability.cve) on $(agent.name)</description>
+    <group>pci_dss_6.1,</group>
+  </rule>
+
+  <!-- ============ Attack wave correlation ============ -->
+  <rule id="100810" level="15" frequency="5" timeframe="300" ignore="300">
+    <if_matched_group>attack_indicator</if_matched_group>
+    <description>ATTACK WAVE: 5+ critical security events in 5 minutes - possible coordinated intrusion</description>
+    <mitre>
+      <id>T1595</id>
+    </mitre>
+    <!-- No attack_indicator label: it anchors on that group, and a rule
+         that is a member of its own anchor makes the rule tree cyclic
+         (analysisd -t spins forever at 100% CPU). -->
+    <group>attack_wave,</group>
+  </rule>
+
+  <!-- Brute force that succeeds and then modifies a critical file = full kill chain -->
+  <rule id="100811" level="15" timeframe="1800">
+    <if_group>syscheck</if_group>
+    <if_matched_sid>100102</if_matched_sid>
+    <description>LIKELY COMPROMISE: authentication break-in followed by a monitored file change</description>
+    <mitre>
+      <id>T1078</id>
+      <id>T1098</id>
+    </mitre>
+    <group>attack_indicator,</group>
+  </rule>
+
+  <!-- ============ Agent / SIEM health ============ -->
+  <rule id="100820" level="10">
+    <if_sid>5902</if_sid>
+    <description>Wazuh agent removed from the manager - verify this was authorised</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+    <group>pci_dss_10.5.5,</group>
+  </rule>
+
+  <rule id="100821" level="9" frequency="5" timeframe="300">
+    <if_matched_sid>501</if_matched_sid>
+    <description>Multiple agents disconnected within 5 minutes - possible network outage or tampering</description>
+    <group>pci_dss_10.5.5,</group>
+  </rule>
+
+  <!-- ============ Noise control: known-good maintenance ============ -->
+  <rule id="100890" level="0">
+    <if_group>syscheck</if_group>
+    <field name="file" type="pcre2">^/var/log/.*\.(gz|[0-9]+)$</field>
+    <description>Log rotation - ignored</description>
+  </rule>
+
+  <rule id="100891" level="0">
+    <if_group>syscheck</if_group>
+    <field name="file" type="pcre2">^/var/ossec/logs/</field>
+    <description>Wazuh internal logs - ignored</description>
+  </rule>
+
+  <rule id="100892" level="0">
+    <if_group>web|accesslog</if_group>
+    <url type="pcre2">(?i)^/(favicon\.ico|robots\.txt|apple-touch-icon.*)$</url>
+    <description>Static asset request - ignored</description>
+  </rule>
+
+  <!-- The dashboard backend polls the manager API for its own health widgets
+       (stats, cluster status) every ~90s from localhost.  Keeping it out of
+       the alert stream; an external source hitting the API still alerts. -->
+  <rule id="100893" level="0">
+    <if_sid>406</if_sid>
+    <srcip>127.0.0.1</srcip>
+    <user>wazuh-wui</user>
+    <description>Wazuh API: internal dashboard statistics poll - ignored</description>
+  </rule>
+
+</group>

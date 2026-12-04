@@ -1,0 +1,123 @@
+<!--
+  101500-101549 : Cross-stage attack-chain correlation
+  Managed by wazuh-siem-hardening
+
+  These rules combine earlier alerts from different sensors into a
+  single high-severity incident, which is what the AI layer consumes.
+  NOTE: multiple top-level <group> blocks -> no XML declaration.
+-->
+
+<group name="local,correlation,attack_chain,">
+
+  <rule id="101500" level="15" timeframe="900">
+    <if_matched_group>recon</if_matched_group>
+    <if_group>web</if_group>
+    <same_source_ip />
+    <description>ATTACK CHAIN: reconnaissance followed by a web attack from $(srcip)</description>
+    <mitre>
+      <id>T1595</id>
+      <id>T1190</id>
+    </mitre>
+    <group>attack_indicator,correlated,pci_dss_11.4,</group>
+  </rule>
+
+  <rule id="101501" level="15" timeframe="900">
+    <if_matched_sid>100101</if_matched_sid>
+    <if_group>authentication_success</if_group>
+    <same_source_ip />
+    <description>ATTACK CHAIN: sustained brute force from $(srcip) ended in a successful login</description>
+    <mitre>
+      <id>T1110</id>
+      <id>T1078</id>
+    </mitre>
+    <group>attack_indicator,correlated,compromise,</group>
+  </rule>
+
+  <rule id="101502" level="15" frequency="3" timeframe="600">
+    <if_matched_group>malware</if_matched_group>
+    <description>WORM / RANSOMWARE: malware activity on 3+ endpoints within 10 minutes</description>
+    <mitre>
+      <id>T1486</id>
+      <id>T1204</id>
+    </mitre>
+    <group>attack_indicator,correlated,critical,</group>
+  </rule>
+
+  <rule id="101503" level="15" frequency="6" timeframe="300" ignore="300">
+    <if_matched_group>ti_hit</if_matched_group>
+    <description>THREAT-INTEL SURGE: 6+ IOC hits in 5 minutes - active campaign against the network</description>
+    <mitre>
+      <id>T1595</id>
+    </mitre>
+    <group>attack_indicator,correlated,critical,</group>
+  </rule>
+
+  <rule id="101504" level="15" timeframe="1800">
+    <if_matched_group>critical_asset</if_matched_group>
+    <if_group>c2</if_group>
+    <description>ATTACK CHAIN: critical asset was attacked and a C2/exfiltration event followed</description>
+    <mitre>
+      <id>T1595</id>
+      <id>T1071</id>
+    </mitre>
+    <!-- attack_indicator intentionally omitted: its producers anchor on
+         critical_asset, which this rule is a child of -> tree cycle. -->
+    <group>correlated,critical,</group>
+  </rule>
+
+  <rule id="101505" level="14" frequency="3" timeframe="600">
+    <if_matched_group>brute_force</if_matched_group>
+    <same_source_ip />
+    <description>MULTI-SERVICE BRUTE FORCE from $(srcip) - 3+ brute-force alerts in 10 minutes</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>attack_indicator,correlated,</group>
+  </rule>
+
+  <rule id="101506" level="15" timeframe="1800">
+    <if_matched_group>c2</if_matched_group>
+    <if_group>exfiltration</if_group>
+    <description>ATTACK CHAIN: C2 communication followed by large outbound data transfer</description>
+    <mitre>
+      <id>T1071</id>
+      <id>T1041</id>
+      <id>T1048</id>
+    </mitre>
+    <group>attack_indicator,correlated,critical,</group>
+  </rule>
+
+  <rule id="101507" level="15" timeframe="1800">
+    <if_matched_group>persistence</if_matched_group>
+    <if_group>c2</if_group>
+    <description>ATTACK CHAIN: persistence established and C2 traffic detected</description>
+    <mitre>
+      <id>T1543</id>
+      <id>T1071</id>
+    </mitre>
+    <group>attack_indicator,correlated,critical,</group>
+  </rule>
+
+  <rule id="101508" level="15" timeframe="1800">
+    <if_matched_group>web</if_matched_group>
+    <if_group>c2</if_group>
+    <description>ATTACK CHAIN: web compromise followed by outbound C2 traffic</description>
+    <mitre>
+      <id>T1190</id>
+      <id>T1071</id>
+    </mitre>
+    <group>attack_indicator,correlated,critical,</group>
+  </rule>
+
+  <rule id="101509" level="15" timeframe="1800">
+    <if_matched_group>defense_evasion</if_matched_group>
+    <if_group>identity</if_group>
+    <description>ATTACK CHAIN: defence evasion followed by an identity/account change</description>
+    <mitre>
+      <id>T1562</id>
+      <id>T1098</id>
+    </mitre>
+    <group>attack_indicator,correlated,critical,</group>
+  </rule>
+
+</group>

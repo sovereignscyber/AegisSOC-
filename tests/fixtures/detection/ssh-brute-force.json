@@ -1,0 +1,381 @@
+{
+  "fixture": "ssh-brute-force",
+  "description": "Wazuh rule 100100 aggregate alert plus the netdetect auth_burst detector",
+  "source_type": "auth",
+  "raw_ref": {
+    "file": "fixtures/detection/ssh-brute-force.log",
+    "inode": 1,
+    "offset": 0,
+    "length": 1
+  },
+  "raw": [
+    {
+      "schema": "aegis.alert.v3",
+      "event_id": "fx-ssh-0",
+      "timestamp": "2026-11-18T00:00:00Z",
+      "rule": {
+        "id": "100100",
+        "level": 10,
+        "description": "Multiple authentication failures (6 in 120s) from 203.0.113.77 - brute force in progress",
+        "mitre": {
+          "id": [
+            "T1110",
+            "T1078"
+          ]
+        },
+        "groups": [
+          "local"
+        ]
+      },
+      "agent": {
+        "name": "web-server-01",
+        "id": "003"
+      },
+      "asset": {
+        "role": "server",
+        "criticality": 8,
+        "source": {
+          "ip": "203.0.113.77"
+        },
+        "target": {
+          "ip": "192.0.2.50"
+        }
+      },
+      "data": {},
+      "full_log": ""
+    },
+    {
+      "schema": "aegis.alert.v3",
+      "event_id": "fx-ssh-20",
+      "timestamp": "2026-11-18T00:00:20Z",
+      "rule": {
+        "id": "100100",
+        "level": 10,
+        "description": "Multiple authentication failures (6 in 120s) from 203.0.113.77 - brute force in progress",
+        "mitre": {
+          "id": [
+            "T1110",
+            "T1078"
+          ]
+        },
+        "groups": [
+          "local"
+        ]
+      },
+      "agent": {
+        "name": "web-server-01",
+        "id": "003"
+      },
+      "asset": {
+        "role": "server",
+        "criticality": 8,
+        "source": {
+          "ip": "203.0.113.77"
+        },
+        "target": {
+          "ip": "192.0.2.50"
+        }
+      },
+      "data": {},
+      "full_log": ""
+    },
+    {
+      "schema": "aegis.alert.v3",
+      "event_id": "fx-ssh-40",
+      "timestamp": "2026-11-18T00:00:40Z",
+      "rule": {
+        "id": "100100",
+        "level": 10,
+        "description": "Multiple authentication failures (6 in 120s) from 203.0.113.77 - brute force in progress",
+        "mitre": {
+          "id": [
+            "T1110",
+            "T1078"
+          ]
+        },
+        "groups": [
+          "local"
+        ]
+      },
+      "agent": {
+        "name": "web-server-01",
+        "id": "003"
+      },
+      "asset": {
+        "role": "server",
+        "criticality": 8,
+        "source": {
+          "ip": "203.0.113.77"
+        },
+        "target": {
+          "ip": "192.0.2.50"
+        }
+      },
+      "data": {},
+      "full_log": ""
+    },
+    {
+      "schema": "aegis.alert.v3",
+      "event_id": "fx-ssh-60",
+      "timestamp": "2026-11-18T00:01:00Z",
+      "rule": {
+        "id": "100100",
+        "level": 10,
+        "description": "Multiple authentication failures (6 in 120s) from 203.0.113.77 - brute force in progress",
+        "mitre": {
+          "id": [
+            "T1110",
+            "T1078"
+          ]
+        },
+        "groups": [
+          "local"
+        ]
+      },
+      "agent": {
+        "name": "web-server-01",
+        "id": "003"
+      },
+      "asset": {
+        "role": "server",
+        "criticality": 8,
+        "source": {
+          "ip": "203.0.113.77"
+        },
+        "target": {
+          "ip": "192.0.2.50"
+        }
+      },
+      "data": {},
+      "full_log": ""
+    },
+    {
+      "schema": "aegis.alert.v3",
+      "event_id": "fx-ssh-80",
+      "timestamp": "2026-11-18T00:01:20Z",
+      "rule": {
+        "id": "100100",
+        "level": 10,
+        "description": "Multiple authentication failures (6 in 120s) from 203.0.113.77 - brute force in progress",
+        "mitre": {
+          "id": [
+            "T1110",
+            "T1078"
+          ]
+        },
+        "groups": [
+          "local"
+        ]
+      },
+      "agent": {
+        "name": "web-server-01",
+        "id": "003"
+      },
+      "asset": {
+        "role": "server",
+        "criticality": 8,
+        "source": {
+          "ip": "203.0.113.77"
+        },
+        "target": {
+          "ip": "192.0.2.50"
+        }
+      },
+      "data": {},
+      "full_log": ""
+    },
+    {
+      "schema": "aegis.alert.v3",
+      "event_id": "fx-ssh-100",
+      "timestamp": "2026-11-18T00:01:40Z",
+      "rule": {
+        "id": "100100",
+        "level": 10,
+        "description": "Multiple authentication failures (6 in 120s) from 203.0.113.77 - brute force in progress",
+        "mitre": {
+          "id": [
+            "T1110",
+            "T1078"
+          ]
+        },
+        "groups": [
+          "local"
+        ]
+      },
+      "agent": {
+        "name": "web-server-01",
+        "id": "003"
+      },
+      "asset": {
+        "role": "server",
+        "criticality": 8,
+        "source": {
+          "ip": "203.0.113.77"
+        },
+        "target": {
+          "ip": "192.0.2.50"
+        }
+      },
+      "data": {},
+      "full_log": ""
+    },
+    {
+      "schema": "aegis.alert.v3",
+      "event_id": "fx-ssh-120",
+      "timestamp": "2026-11-18T00:02:00Z",
+      "rule": {
+        "id": "100100",
+        "level": 10,
+        "description": "Multiple authentication failures (6 in 120s) from 203.0.113.77 - brute force in progress",
+        "mitre": {
+          "id": [
+            "T1110",
+            "T1078"
+          ]
+        },
+        "groups": [
+          "local"
+        ]
+      },
+      "agent": {
+        "name": "web-server-01",
+        "id": "003"
+      },
+      "asset": {
+        "role": "server",
+        "criticality": 8,
+        "source": {
+          "ip": "203.0.113.77"
+        },
+        "target": {
+          "ip": "192.0.2.50"
+        }
+      },
+      "data": {},
+      "full_log": ""
+    },
+    {
+      "schema": "aegis.alert.v3",
+      "event_id": "fx-ssh-140",
+      "timestamp": "2026-11-18T00:02:20Z",
+      "rule": {
+        "id": "100100",
+        "level": 10,
+        "description": "Multiple authentication failures (6 in 120s) from 203.0.113.77 - brute force in progress",
+        "mitre": {
+          "id": [
+            "T1110",
+            "T1078"
+          ]
+        },
+        "groups": [
+          "local"
+        ]
+      },
+      "agent": {
+        "name": "web-server-01",
+        "id": "003"
+      },
+      "asset": {
+        "role": "server",
+        "criticality": 8,
+        "source": {
+          "ip": "203.0.113.77"
+        },
+        "target": {
+          "ip": "192.0.2.50"
+        }
+      },
+      "data": {},
+      "full_log": ""
+    },
+    {
+      "schema": "aegis.alert.v3",
+      "event_id": "fx-ssh-160",
+      "timestamp": "2026-11-18T00:02:40Z",
+      "rule": {
+        "id": "100100",
+        "level": 10,
+        "description": "Multiple authentication failures (6 in 120s) from 203.0.113.77 - brute force in progress",
+        "mitre": {
+          "id": [
+            "T1110",
+            "T1078"
+          ]
+        },
+        "groups": [
+          "local"
+        ]
+      },
+      "agent": {
+        "name": "web-server-01",
+        "id": "003"
+      },
+      "asset": {
+        "role": "server",
+        "criticality": 8,
+        "source": {
+          "ip": "203.0.113.77"
+        },
+        "target": {
+          "ip": "192.0.2.50"
+        }
+      },
+      "data": {},
+      "full_log": ""
+    },
+    {
+      "schema": "aegis.alert.v3",
+      "event_id": "fx-ssh-180",
+      "timestamp": "2026-11-18T00:03:00Z",
+      "rule": {
+        "id": "100100",
+        "level": 10,
+        "description": "Multiple authentication failures (6 in 120s) from 203.0.113.77 - brute force in progress",
+        "mitre": {
+          "id": [
+            "T1110",
+            "T1078"
+          ]
+        },
+        "groups": [
+          "local"
+        ]
+      },
+      "agent": {
+        "name": "web-server-01",
+        "id": "003"
+      },
+      "asset": {
+        "role": "server",
+        "criticality": 8,
+        "source": {
+          "ip": "203.0.113.77"
+        },
+        "target": {
+          "ip": "192.0.2.50"
+        }
+      },
+      "data": {},
+      "full_log": ""
+    }
+  ],
+  "expected": {
+    "event_type": "alert",
+    "severity_level": 10,
+    "severity_label": "high",
+    "rule_id": "100100",
+    "auth_outcome": "failure",
+    "mitre": [
+      "T1110",
+      "T1078"
+    ],
+    "detector": "auth_burst",
+    "detection_name": "Authentication failure burst",
+    "detection_severity": "Medium",
+    "detection_mitre": [
+      "T1110"
+    ],
+    "min_detections": 1
+  }
+}

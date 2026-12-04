@@ -1,0 +1,11 @@
+# Wazuh CDB list: protected / high-value assets.
+# Format: <ip-or-cidr>:<label>
+# The label is free text; it is only used for readability and can be
+# included in descriptions. Add your own production assets below.
+192.0.2.100:wazuh-manager-crit10
+192.0.2.200:ad-domain-controller-crit10
+192.0.2.50:apache-web-server-crit8
+
+# Examples (uncomment and edit):
+# 192.0.2.10:database-server-crit9
+# 192.0.2.0/28:branch-office-crit7

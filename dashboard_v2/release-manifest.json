@@ -1,0 +1,29 @@
+{
+  "created_at": "2026-12-04T01:06:07Z",
+  "files": {
+    "dashboard_v2/__init__.py": "60220d5a5a8afd771b412c5cfa78ac9b615b7b388f6f1422746c81db58e299e2",
+    "dashboard_v2/__main__.py": "a67c172046323b0efcafe92cb83abc266d5dd4bc931d9312cde1b7bed50643db",
+    "dashboard_v2/ai_worker.py": "143c24988c28c03ced631d094590d5a0ad685ebdc3003ee460bf4cc2e6e5d7bc",
+    "dashboard_v2/app.py": "4984b73f3fe50fd74b365d58ea2f52ec30d4f4902bab3c853cbb292aed0a27e3",
+    "dashboard_v2/correlation_timeline.py": "33834f86eee3e8a0ce3542dbaa91accae9dce22e7e6b0323ec5484e5c9d29768",
+    "dashboard_v2/data.py": "8fe8b235ec0812a795f43ce49b7d084e0fa2b058749514f53d8554afca7f03c0",
+    "dashboard_v2/integrity.py": "7163417401ffa6a83541296a8f476ef9f3a4bccfb3c1187d24904bde5948e00e",
+    "dashboard_v2/l2_investigation.py": "67683019eb5b5cf737f3cbc4a86cb6aba97ac00adf407a1dd10f4fb25091760a",
+    "dashboard_v2/service.py": "1ee5bb79a05f52779e985619796979eec5e5d0383c6c4f9ffc78c612f1e129c8",
+    "dashboard_v2/synthetic_provenance.py": "4a2d101635a2d31823f6aa52f2bc495d3bcd8d4bdd1b5226bf9f05b029b3314d",
+    "dashboard_v2/ui.py": "0a7e350b4fbe4818b85b6517c2fc26206172572e6c8ff91aad6c491cf9c4d547",
+    "engines/aegis_fwctl.py": "59ac6b34add294bf7d9966aecb9707b407d558ac3133124bf263d4b9b845e544",
+    "engines/ai_contract.py": "0d10dc7f8cac0f4d4d2c3924a8566941a1cc7b09885495c4616857bd9b2c1b71",
+    "engines/ai_provider.py": "377eb7a99b048f1659619da582745e715d7e58eeecb53c80e6f4de4f0c000953",
+    "engines/event_schema.py": "4b96610707fa2d00d82be239d1bcf19b40b8ef6fa593841931a558da14e4e085",
+    "engines/incident_analysis.py": "7af3953534161691674ade56a61f72807d40da6e9b7984ee18161016ec9ca7ca",
+    "engines/soar.py": "91c36313e1c9db97395895001e45af7dd68f35a162782ca4204d1159f1eec9f8",
+    "engines/soc_chatbot.py": "5d2907071c93118d2ec30a0603e3a4d77e8c97419344337c6e0faafe5c5bc1c3",
+    "engines/soc_integration.py": "f3fedcbaa262125488b48012f821524d5557cfcc5b024eabf9120402e2fb0714",
+    "engines/virustotal.py": "8b456cc74779f454a6dc6bf193c890d73873254747709aa38ad1800bededa73d",
+    "engines/wazuh_api.py": "7e3303eaceeea83af98707d33aba9e37aec236308cac619990e9cf76251fd090"
+  },
+  "fingerprint": "c5c63148d4e9795914b1f63f2c844d8c7b66623bbf49960e4b55bda034bba6ce",
+  "note": "Source fingerprint only; not a compiled image or process image.",
+  "version": 1
+}

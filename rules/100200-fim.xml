@@ -1,0 +1,192 @@
+<!--
+  100200-100299 : File Integrity Monitoring (FIM / syscheck)
+  Base alerts: 550 = content changed, 553 = deleted, 554 = added
+  Managed by wazuh-siem-hardening
+-->
+<group name="local,syscheck,fim,">
+
+  <!-- ============ Account / privilege databases ============ -->
+  <rule id="100200" level="13">
+    <if_sid>550,553,554</if_sid>
+    <field name="file" type="pcre2">^/etc/(passwd|shadow|gshadow|group|subuid|subgid)$</field>
+    <description>CRITICAL: identity database modified - $(file)</description>
+    <mitre>
+      <id>T1098</id>
+      <id>T1136</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_10.5.5,pci_dss_11.5,gdpr_II_5.1.f,nist_800_53_AC.2,</group>
+  </rule>
+
+  <rule id="100201" level="13">
+    <if_sid>550,553,554</if_sid>
+    <field name="file" type="pcre2">^/etc/(sudoers|sudoers\.d/.*|security/opasswd)$</field>
+    <description>CRITICAL: sudo privilege configuration modified - $(file)</description>
+    <mitre>
+      <id>T1548.003</id>
+      <id>T1098</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_10.5.5,pci_dss_11.5,</group>
+  </rule>
+
+  <rule id="100202" level="12">
+    <if_sid>550,553,554</if_sid>
+    <field name="file" type="pcre2">^/etc/(pam\.d/.*|nsswitch\.conf|login\.defs)$</field>
+    <description>Authentication stack modified (possible backdoor) - $(file)</description>
+    <mitre>
+      <id>T1556.003</id>
+      <id>T1098</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_10.5.5,</group>
+  </rule>
+
+  <!-- ============ SSH trust ============ -->
+  <rule id="100203" level="13">
+    <if_sid>550,553,554</if_sid>
+    <field name="file" type="pcre2">^/etc/ssh/(sshd_config|sshd_config\.d/.*|ssh_host_.*)$</field>
+    <description>SSH server configuration modified - $(file)</description>
+    <mitre>
+      <id>T1098</id>
+      <id>T1021.004</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_10.5.5,</group>
+  </rule>
+
+  <rule id="100204" level="14">
+    <if_sid>554</if_sid>
+    <field name="file" type="pcre2">(^|/)\.ssh/(authorized_keys|authorized_keys2)$</field>
+    <description>CRITICAL: new SSH authorized_keys added - $(file) (persistence/backdoor)</description>
+    <mitre>
+      <id>T1098.004</id>
+      <id>T1078.004</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_10.5.5,pci_dss_11.5,</group>
+  </rule>
+
+  <!-- ============ Executables / libraries ============ -->
+  <rule id="100205" level="13">
+    <if_sid>550,553</if_sid>
+    <field name="file" type="pcre2">^/(bin|sbin|usr/bin|usr/sbin|usr/local/bin|usr/local/sbin)/[^/]+$</field>
+    <description>System binary modified or removed - $(file) (possible trojan)</description>
+    <mitre>
+      <id>T1554.001</id>
+      <id>T1547.001</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_11.5,</group>
+  </rule>
+
+  <rule id="100206" level="13">
+    <if_sid>550,553,554</if_sid>
+    <field name="file" type="pcre2">^/(lib|lib64|usr/lib|usr/lib64|usr/local/lib)/.*\.so(\.[0-9]+)*$</field>
+    <description>Shared library modified - $(file) (rootkit / hijack)</description>
+    <mitre>
+      <id>T1574.006</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_11.5,</group>
+  </rule>
+
+  <!-- ============ Persistence ============ -->
+  <rule id="100207" level="12">
+    <if_sid>550,553,554</if_sid>
+    <field name="file" type="pcre2">^/etc/(crontab|cron\..*|cron\.d/.*|rc\.local|init\.d/.*)$|^/var/spool/cron/.*$</field>
+    <description>Persistence mechanism modified (cron/init) - $(file)</description>
+    <mitre>
+      <id>T1053.003</id>
+      <id>T1037</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_10.5.5,</group>
+  </rule>
+
+  <rule id="100208" level="12">
+    <if_sid>550,553,554</if_sid>
+    <field name="file" type="pcre2">^/(etc|lib|usr/lib)/systemd/(system|user)/.*\.(service|timer|socket|target)$</field>
+    <description>Systemd unit modified - $(file) (persistence)</description>
+    <mitre>
+      <id>T1543.002</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_10.5.5,</group>
+  </rule>
+
+  <rule id="100209" level="11">
+    <if_sid>550,553,554</if_sid>
+    <field name="file" type="pcre2">^/etc/(profile|profile\.d/.*|bash\.bashrc|bashrc|environment)$|^/root/\.(bashrc|profile|bash_profile)$</field>
+    <description>Shell profile modified - $(file) (persistence / credential harvesting)</description>
+    <mitre>
+      <id>T1546.004</id>
+    </mitre>
+    <group>pci_dss_10.5.5,</group>
+  </rule>
+
+  <!-- ============ Kernel / boot ============ -->
+  <rule id="100210" level="12">
+    <if_sid>550,553,554</if_sid>
+    <field name="file" type="pcre2">^/etc/(modprobe\.d/.*|modules|modules-load\.d/.*)$|^/boot/(vmlinuz|initrd|initramfs).*$|^/etc/default/grub$</field>
+    <description>Kernel / boot configuration modified - $(file)</description>
+    <mitre>
+      <id>T1542.003</id>
+      <id>T1014</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_11.5,</group>
+  </rule>
+
+  <!-- ============ Firewall / network ============ -->
+  <rule id="100211" level="12">
+    <if_sid>550,553,554</if_sid>
+    <field name="file" type="pcre2">^/etc/(nftables\.conf|nftables\.d/.*|iptables/.*|ufw/.*|hosts|resolv\.conf|netplan/.*|network/.*)$</field>
+    <description>Firewall or network configuration modified - $(file)</description>
+    <mitre>
+      <id>T1562.004</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_1.1,pci_dss_10.5.5,</group>
+  </rule>
+
+  <!-- ============ Web content ============ -->
+  <rule id="100212" level="12">
+    <if_sid>554</if_sid>
+    <field name="file" type="pcre2">^/var/www/.*\.(php[0-9]?|phtml|jsp|aspx?|cgi|pl|py|sh)$</field>
+    <description>New executable web file created - $(file) (possible webshell)</description>
+    <mitre>
+      <id>T1505.003</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_6.5,</group>
+  </rule>
+
+  <rule id="100213" level="10">
+    <if_sid>550,554</if_sid>
+    <field name="file" type="pcre2">^/var/www/</field>
+    <description>Web root content modified - $(file)</description>
+    <group>pci_dss_6.5,</group>
+  </rule>
+
+  <!-- ============ Wazuh self-protection ============ -->
+  <rule id="100214" level="14">
+    <if_sid>550,553,554</if_sid>
+    <field name="file" type="pcre2">^/var/ossec/(etc|bin|active-response|ruleset)/</field>
+    <description>WAZUH TAMPERING: SIEM configuration or binaries modified - $(file)</description>
+    <mitre>
+      <id>T1562.001</id>
+      <id>T1070</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_10.5.5,</group>
+  </rule>
+
+  <!-- Any new file in /etc or /root outside business hours -->
+  <rule id="100215" level="8">
+    <if_sid>554</if_sid>
+    <field name="file" type="pcre2">^(/etc|/root)/</field>
+    <time>22:00 - 05:59</time>
+    <description>New file created in sensitive path outside business hours - $(file)</description>
+    <group>pci_dss_10.5.5,</group>
+  </rule>
+
+  <!-- Deletion of security logs -->
+  <rule id="100216" level="14">
+    <if_sid>553</if_sid>
+    <field name="file" type="pcre2">^/var/log/.*(auth|secure|syslog|audit|ossec|wazuh).*</field>
+    <description>SECURITY LOG DELETED - $(file) (anti-forensics)</description>
+    <mitre>
+      <id>T1070.002</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_10.5.5,</group>
+  </rule>
+
+</group>

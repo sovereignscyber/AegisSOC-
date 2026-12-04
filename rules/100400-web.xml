@@ -1,0 +1,152 @@
+<!--
+  100400-100499 : Web application attacks (Apache / Nginx / Wazuh API logs)
+  Managed by wazuh-siem-hardening
+-->
+<!-- Anchored on rule 31100 (stock web access-log base) instead of
+     if_group web|accesslog: that group has 132 member rules, and linking
+     every rule here to all of them made analysisd -t take ~28s per file
+     and never finish once the rest of the ruleset was loaded. -->
+<group name="local,web_attack,">
+
+  <rule id="100400" level="12">
+    <if_sid>31100</if_sid>
+    <url type="pcre2">(?i)(union(\s|/\*.*?\*/)+select|select.+from|information_schema|sleep\(\s*\d|benchmark\(|waitfor\s+delay|or\s+1\s*=\s*1|'\s*or\s*')</url>
+    <description>SQL injection attempt from $(srcip): $(url)</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_6.5.1,pci_dss_11.4,</group>
+  </rule>
+
+  <rule id="100401" level="10">
+    <if_sid>31100</if_sid>
+    <url type="pcre2">(?i)(%3cscript|&lt;script|javascript:|onerror\s*=|onload\s*=|document\.cookie|alert\s*\()</url>
+    <description>Cross-site scripting (XSS) attempt from $(srcip): $(url)</description>
+    <mitre>
+      <id>T1059.007</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_6.5.7,</group>
+  </rule>
+
+  <rule id="100402" level="12">
+    <if_sid>31100</if_sid>
+    <url type="pcre2">(?i)(\.\./|\.\.%2f|%2e%2e%2f|/proc/self/environ|win\.ini|boot\.ini)</url>
+    <description>Path traversal / local file inclusion attempt from $(srcip): $(url)</description>
+    <mitre>
+      <id>T1005</id>
+      <id>T1083</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_6.5.1,</group>
+  </rule>
+
+  <rule id="100403" level="12">
+    <if_sid>31100</if_sid>
+    <url type="pcre2">(?i)(;\s*(cat|id|whoami|uname|wget|curl|bash|sh|nc)\b|\|\s*(cat|id|whoami|nc|bash)\b|`.*`|\$\(.*\))</url>
+    <description>Command injection attempt from $(srcip): $(url)</description>
+    <mitre>
+      <id>T1059.004</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_6.5.1,</group>
+  </rule>
+
+  <rule id="100404" level="11">
+    <if_sid>31100</if_sid>
+    <url type="pcre2">(?i)(cmd=|exec=|shell=|eval\(|base64_decode\(|passthru\(|system\(|assert\(|preg_replace.*/e)</url>
+    <description>Possible webshell access from $(srcip): $(url)</description>
+    <mitre>
+      <id>T1505.003</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_6.5.1,pci_dss_11.4,</group>
+  </rule>
+
+  <rule id="100405" level="10">
+    <if_sid>31100</if_sid>
+    <url type="pcre2">(?i)^/(\.env|\.git|\.aws|\.ssh|wp-config\.php|config\.php\.bak|backup\.(zip|tar|gz|sql)|db\.sql|phpmyadmin|adminer\.php|server-status)</url>
+    <description>Sensitive path probing from $(srcip): $(url)</description>
+    <mitre>
+      <id>T1595</id>
+      <id>T1083</id>
+    </mitre>
+    <group>pci_dss_6.5.1,pci_dss_11.4,</group>
+  </rule>
+
+  <rule id="100406" level="10">
+    <!-- Both parents: stock 31108 ('ignored simple queries', level 0) shadows
+         every child of 31100 for a plain 'GET /', which is what scanners hit. -->
+    <if_sid>31100,31108</if_sid>
+    <regex type="pcre2">(?i)(sqlmap|nikto|nmap|masscan|acunetix|nessus|openvas|zgrab|dirbuster|gobuster|wfuzz|nuclei|hydra)</regex>
+    <description>Known attack-scanner user-agent from $(srcip)</description>
+    <mitre>
+      <id>T1595.002</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_11.4,</group>
+  </rule>
+
+  <!-- User-agent fallback (raw log match, case-sensitive lower-case variants) -->
+  <rule id="100407" level="10">
+    <if_sid>31100</if_sid>
+    <match>sqlmap</match>
+    <description>sqlmap scanner detected from $(srcip)</description>
+    <mitre>
+      <id>T1595.002</id>
+    </mitre>
+    <group>attack_indicator,</group>
+  </rule>
+
+  <!-- ============ volumetric behaviour ============ -->
+  <rule id="100410" level="1">
+    <if_sid>31100</if_sid>
+    <status>^404$</status>
+    <options>no_log</options>
+    <description>Web request returned 404</description>
+  </rule>
+
+  <rule id="100411" level="9" frequency="40" timeframe="60" ignore="120">
+    <if_matched_sid>100410</if_matched_sid>
+    <same_source_ip />
+    <description>Web content scanning: 40+ 404 responses to $(srcip) in 60s</description>
+    <mitre>
+      <id>T1595.002</id>
+      <id>T1083</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_11.4,</group>
+  </rule>
+
+  <rule id="100412" level="10">
+    <if_sid>31100</if_sid>
+    <status type="pcre2">^(401|403)$</status>
+    <description>Web access denied for $(srcip) - $(url)</description>
+  </rule>
+
+  <rule id="100413" level="11" frequency="15" timeframe="120" ignore="180">
+    <if_matched_sid>100412</if_matched_sid>
+    <same_source_ip />
+    <description>Web authentication brute force: 15+ denied requests from $(srcip)</description>
+    <mitre>
+      <id>T1110.001</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_11.4,</group>
+  </rule>
+
+  <rule id="100414" level="11" frequency="100" timeframe="60" ignore="120">
+    <if_matched_sid>31100</if_matched_sid>
+    <same_source_ip />
+    <description>HTTP flood / DoS attempt from $(srcip): 100+ requests in 60s</description>
+    <mitre>
+      <id>T1498.001</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_11.4,</group>
+  </rule>
+
+  <!-- HTTP method abuse -->
+  <rule id="100415" level="9">
+    <if_sid>31100</if_sid>
+    <match>PUT </match>
+    <description>HTTP PUT request from $(srcip) - possible file upload/backdoor</description>
+    <mitre>
+      <id>T1105</id>
+    </mitre>
+    <group>pci_dss_6.5.1,</group>
+  </rule>
+
+</group>

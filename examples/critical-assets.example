@@ -1,0 +1,12 @@
+# Example CDB list: protected / high-value assets.
+# Format: <ip-or-cidr>:<label>
+# Replace these documentation-range values with your own assets.
+#
+# 192.0.2.0/24 is RFC 5737 TEST-NET-1 and is not a working production network.
+192.0.2.100:wazuh-manager
+192.0.2.200:ad-domain-controller
+192.0.2.50:web-server
+
+# Examples:
+# 198.51.100.10:database-server
+# 203.0.113.0/28:branch-office

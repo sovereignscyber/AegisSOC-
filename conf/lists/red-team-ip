@@ -1,0 +1,7 @@
+# Authorised red-team / attack-simulation hosts (red-team host).
+# Activity from these addresses is escalated and labelled "red_team"
+# for the AI timeline, but it is NEVER added to the Active Response
+# blocklist by the asset-defense rules.
+192.0.2.70:red-team-host
+
+# Add more simulation hosts if needed, one per line.

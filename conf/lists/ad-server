@@ -1,0 +1,4 @@
+# Active Directory domain controller(s).
+# Used by rules that need to know whether a network destination is the
+# AD server. Format: <ip-or-cidr>:<label>
+192.0.2.200:ad-domain-controller

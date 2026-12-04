@@ -1,0 +1,41 @@
+{
+  "fixture": "suspicious-outbound",
+  "description": "12 MB outbound flow to an external host (netdetect exfil_volume)",
+  "source_type": "network",
+  "raw_ref": {
+    "file": "fixtures/detection/suspicious-outbound.log",
+    "inode": 1,
+    "offset": 0,
+    "length": 1
+  },
+  "raw": [
+    {
+      "_path": "conn",
+      "ts": 1794960000.0,
+      "id.orig_h": "192.0.2.100",
+      "id.orig_p": 40000,
+      "id.resp_h": "203.0.113.200",
+      "id.resp_p": 443,
+      "proto": "tcp",
+      "uid": "FCONN0",
+      "duration": 300.0,
+      "orig_bytes": 12000000,
+      "resp_bytes": 2048
+    }
+  ],
+  "expected": {
+    "event_type": "network",
+    "severity_level": 0,
+    "severity_label": "unknown",
+    "rule_id": null,
+    "auth_outcome": null,
+    "mitre": [],
+    "detector": "exfil_volume",
+    "detection_name": "Large outbound transfer to an external host",
+    "detection_severity": "High",
+    "detection_mitre": [
+      "T1041"
+    ],
+    "min_detections": 1
+  }
+}

@@ -1,0 +1,4 @@
+# Internet-facing web server(s) (Apache).
+# Used by rules that need to know whether a network destination is the
+# web tier. Format: <ip-or-cidr>:<label>
+192.0.2.50:apache-web-server

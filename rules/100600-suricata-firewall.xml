@@ -1,0 +1,187 @@
+<!--
+  100600-100699 : Suricata (eve.json) + nftables drop logs
+  Managed by wazuh-siem-hardening
+
+  ORDER MATTERS: specific categories are declared BEFORE the generic
+  severity rules so the most meaningful alert wins.
+
+  NOTE: this file intentionally has two top-level <group> blocks, so it
+  must NOT start with an XML declaration.
+-->
+<group name="local,suricata,ids,">
+
+  <!-- ============ Suricata: alert root ============ -->
+  <!-- Anchored on stock 86600 (not decoded_as json): analysisd stops at the
+       first matching root rule, so a second json root never runs once 86600
+       has matched, and our category rules could never fire. -->
+  <rule id="100600" level="0">
+    <if_sid>86600</if_sid>
+    <field name="event_type">^alert$</field>
+    <field name="alert.signature" type="pcre2">.+</field>
+    <description>Suricata alert event</description>
+  </rule>
+
+  <!-- ============ Category overrides (evaluated first) ============ -->
+
+  <rule id="100601" level="15">
+    <if_sid>100600</if_sid>
+    <field name="alert.category" type="pcre2">(?i)(trojan|malware|virus|worm|backdoor|botnet|coin ?min)</field>
+    <description>Suricata MALWARE/C2: $(alert.signature) $(srcip) -&gt; $(dstip)</description>
+    <mitre>
+      <id>T1071</id>
+      <id>T1105</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_5.1,pci_dss_11.4,</group>
+  </rule>
+
+  <rule id="100602" level="14">
+    <if_sid>100600</if_sid>
+    <field name="alert.category" type="pcre2">(?i)(privilege gain|attempted-admin|successful-admin|shellcode|exploit kit)</field>
+    <description>Suricata EXPLOIT/PRIVILEGE: $(alert.signature) from $(srcip)</description>
+    <mitre>
+      <id>T1190</id>
+      <id>T1068</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_11.4,</group>
+  </rule>
+
+  <rule id="100603" level="13">
+    <if_sid>100600</if_sid>
+    <field name="alert.signature" type="pcre2">(?i)(ET MALWARE|C2|command and control|beacon|dns tunneling|reverse shell|meterpreter|cobalt)</field>
+    <description>Suricata C2 INDICATOR: $(alert.signature) $(srcip) -&gt; $(dstip)</description>
+    <mitre>
+      <id>T1071</id>
+      <id>T1571</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_11.4,</group>
+  </rule>
+
+  <rule id="100604" level="12">
+    <if_sid>100600</if_sid>
+    <field name="alert.category" type="pcre2">(?i)(information leak|credential|password|policy violation)</field>
+    <description>Suricata DATA LEAK / policy: $(alert.signature) $(srcip) -&gt; $(dstip)</description>
+    <mitre>
+      <id>T1040</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_11.4,</group>
+  </rule>
+
+  <rule id="100605" level="11">
+    <if_sid>100600</if_sid>
+    <field name="alert.signature" type="pcre2">(?i)(CVE-\d{4}-\d+|exploit)</field>
+    <description>Suricata exploit signature: $(alert.signature) from $(srcip)</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_11.4,</group>
+  </rule>
+
+  <rule id="100606" level="9">
+    <if_sid>100600</if_sid>
+    <field name="alert.category" type="pcre2">(?i)(scan|recon|probe)</field>
+    <description>Suricata SCAN/RECON: $(alert.signature) from $(srcip)</description>
+    <mitre>
+      <id>T1595</id>
+    </mitre>
+    <group>pci_dss_11.4,</group>
+  </rule>
+
+  <!-- ============ Generic severity mapping ============ -->
+
+  <rule id="100610" level="12">
+    <if_sid>100600</if_sid>
+    <field name="alert.severity" type="pcre2">^1$</field>
+    <description>Suricata HIGH severity: $(alert.signature) [$(alert.category)] $(srcip):$(srcport) -&gt; $(dstip):$(dstport)</description>
+    <mitre>
+      <id>T1071</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_11.4,</group>
+  </rule>
+
+  <rule id="100611" level="8">
+    <if_sid>100600</if_sid>
+    <field name="alert.severity" type="pcre2">^2$</field>
+    <description>Suricata MEDIUM severity: $(alert.signature) $(srcip):$(srcport) -&gt; $(dstip):$(dstport)</description>
+    <group>pci_dss_11.4,</group>
+  </rule>
+
+  <rule id="100612" level="4">
+    <if_sid>100600</if_sid>
+    <field name="alert.severity" type="pcre2">^3$</field>
+    <description>Suricata LOW severity: $(alert.signature) $(srcip) -&gt; $(dstip)</description>
+  </rule>
+
+  <!-- ============ Correlation ============ -->
+
+  <rule id="100620" level="15" frequency="10" timeframe="60" ignore="300">
+    <if_matched_sid>100610</if_matched_sid>
+    <same_source_ip />
+    <description>Suricata: 10+ HIGH severity alerts from $(srcip) in 60s - active attack</description>
+    <mitre>
+      <id>T1595</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_11.4,</group>
+  </rule>
+
+  <rule id="100621" level="12" frequency="30" timeframe="120" ignore="300">
+    <if_matched_group>suricata</if_matched_group>
+    <same_source_ip />
+    <description>Suricata: 30+ alerts from $(srcip) in 120s - scanning / flooding</description>
+    <group>attack_indicator,pci_dss_11.4,</group>
+  </rule>
+
+  <!-- ============ IPS drops ============ -->
+  <rule id="100630" level="10">
+    <if_sid>86600</if_sid>
+    <field name="event_type">^drop$</field>
+    <description>Suricata IPS dropped a packet: $(alert.signature) $(srcip) -&gt; $(dstip)</description>
+    <group>pci_dss_11.4,</group>
+  </rule>
+
+</group>
+
+<group name="local,firewall,nftables,">
+
+  <!-- Anchored on stock 4100 (the firewall category root) because the stock
+       'kernel' decoder already decodes kernel: lines; our custom nftables
+       decoder never gets the event, so decoded_as nftables never matched and
+       rules 100650/100651/100652/100653 were dead. -->
+  <rule id="100650" level="6">
+    <if_sid>4100</if_sid>
+    <match>NFT-DROP</match>
+    <description>Firewall dropped inbound packet from $(srcip) to port $(dstport)</description>
+    <group>pci_dss_1.1,pci_dss_11.4,</group>
+  </rule>
+
+  <rule id="100651" level="11" frequency="20" timeframe="60" ignore="180">
+    <if_matched_sid>100650</if_matched_sid>
+    <same_source_ip />
+    <description>PORT SCAN / flood: 20+ firewall drops from $(srcip) in 60s</description>
+    <mitre>
+      <id>T1046</id>
+      <id>T1595</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_11.4,</group>
+  </rule>
+
+  <rule id="100652" level="13" frequency="200" timeframe="60" ignore="300">
+    <if_matched_sid>100650</if_matched_sid>
+    <same_source_ip />
+    <description>DoS ATTEMPT: 200+ firewall drops from $(srcip) in 60s</description>
+    <mitre>
+      <id>T1498</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_11.4,</group>
+  </rule>
+
+  <rule id="100653" level="8">
+    <if_sid>4100</if_sid>
+    <match>NFT-FWD-DROP</match>
+    <description>Firewall dropped forwarded traffic from $(srcip) - possible lateral movement</description>
+    <mitre>
+      <id>T1210</id>
+    </mitre>
+    <group>pci_dss_1.1,</group>
+  </rule>
+
+</group>

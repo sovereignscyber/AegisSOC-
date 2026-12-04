@@ -1,0 +1,63 @@
+{
+  "fixture": "windows-auth-failures",
+  "description": "Wazuh rule 100720 Windows 4625 aggregate alert; no Python detector exists",
+  "source_type": "endpoint",
+  "raw_ref": {
+    "file": "fixtures/detection/windows-auth-failures.log",
+    "inode": 1,
+    "offset": 0,
+    "length": 1
+  },
+  "raw": [
+    {
+      "schema": "aegis.alert.v3",
+      "event_id": "fx-win-auth-0",
+      "timestamp": "2026-11-18T00:00:00Z",
+      "rule": {
+        "id": "100720",
+        "level": 10,
+        "description": "Windows brute force: 10+ failed logons (4625) on WEB01",
+        "mitre": {
+          "id": [
+            "T1110.003"
+          ]
+        },
+        "groups": [
+          "local"
+        ]
+      },
+      "agent": {
+        "name": "web-server-01",
+        "id": "003"
+      },
+      "asset": {
+        "role": "server",
+        "criticality": 8,
+        "source": {
+          "ip": "192.0.2.100"
+        },
+        "target": {
+          "ip": "192.0.2.50"
+        }
+      },
+      "data": {},
+      "full_log": ""
+    }
+  ],
+  "expected": {
+    "event_type": "alert",
+    "severity_level": 10,
+    "severity_label": "high",
+    "rule_id": "100720",
+    "auth_outcome": "failure",
+    "mitre": [
+      "T1110.003"
+    ],
+    "detector": null,
+    "detection_name": null,
+    "detection_severity": null,
+    "detection_mitre": [],
+    "min_detections": 0,
+    "not_implemented": null
+  }
+}

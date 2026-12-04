@@ -1,0 +1,91 @@
+<!--
+  101800-101899 : Remote execution and under-covered ATT&CK techniques
+  Managed by wazuh-siem-hardening
+
+  Adds coverage for RDP (T1021.001), WinRM (T1021.006), WMI (T1047) and
+  script-host execution (T1059.005/006).  All rules consume log sources the
+  bundle already configures: Windows Security (if_sid 60000) and Sysmon
+  process creation (if_sid 100700).  No new agent log source is required.
+
+  NOTE: multiple top-level <group> blocks -> no XML declaration.
+-->
+
+<group name="local,windows,remote_access,">
+
+  <!-- Anchor on the stock children that actually win rule evaluation.
+       Anchoring on 60000 never fires: 60122/60204/92653 are more specific.
+       if_group windows is avoided because it cycles with stock 60204. -->
+  <rule id="101800" level="14" frequency="10" timeframe="300" ignore="300">
+    <if_matched_sid>60122</if_matched_sid>
+    <same_field>win.eventdata.ipAddress</same_field>
+    <field name="win.system.eventID">^4625$</field>
+    <field name="win.eventdata.logonType">^10$</field>
+    <description>RDP brute force: 10+ failed remote interactive logons from $(win.eventdata.ipAddress)</description>
+    <mitre>
+      <id>T1110.003</id>
+      <id>T1021.001</id>
+    </mitre>
+    <group>attack_indicator,brute_force,lateral_movement,</group>
+  </rule>
+
+  <rule id="101801" level="13">
+    <if_sid>92653</if_sid>
+    <field name="win.system.eventID">^4624$</field>
+    <field name="win.eventdata.logonType">^10$</field>
+    <field name="win.eventdata.ipAddress" type="pcre2">^(?!10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.|127\.|::1$)</field>
+    <description>Successful RDP logon from external address $(win.eventdata.ipAddress)</description>
+    <mitre>
+      <id>T1021.001</id>
+      <id>T1078</id>
+    </mitre>
+    <group>attack_indicator,lateral_movement,</group>
+  </rule>
+
+  <rule id="101802" level="12">
+    <if_sid>92651</if_sid>
+    <field name="win.system.eventID" type="pcre2">^(4648|4624)$</field>
+    <field name="win.eventdata.logonProcessName" type="pcre2">(?i)(winrm|wsman|winrm.vbs)</field>
+    <description>WinRM remote logon on $(win.system.computer) as $(win.eventdata.targetUserName)</description>
+    <mitre>
+      <id>T1021.006</id>
+      <id>T1078</id>
+    </mitre>
+    <group>attack_indicator,lateral_movement,</group>
+  </rule>
+</group>
+
+<group name="local,sysmon,execution,">
+
+  <rule id="101803" level="13">
+    <if_sid>100700</if_sid>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)\\wmiprvse\.exe$</field>
+    <description>WMI remote process creation on $(win.system.computer): $(win.eventdata.image)</description>
+    <mitre>
+      <id>T1047</id>
+    </mitre>
+    <group>attack_indicator,lateral_movement,execution,</group>
+  </rule>
+
+  <rule id="101804" level="12">
+    <if_sid>100700</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(wscript|cscript|mshta|hh|rundll32)\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(https?://|\\\\|Invoke-Expression|IEX|FromBase64String|script:)</field>
+    <description>Script host executing remote or encoded content: $(win.eventdata.commandLine)</description>
+    <mitre>
+      <id>T1059.005</id>
+      <id>T1059.007</id>
+    </mitre>
+    <group>attack_indicator,execution,</group>
+  </rule>
+
+  <rule id="101805" level="13">
+    <if_sid>100700</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\python(w|3)?\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(-c\s|import\s+socket|reverse|/reverse\.sh|urllib|requests\.get)</field>
+    <description>Python interpreter used for network execution: $(win.eventdata.commandLine)</description>
+    <mitre>
+      <id>T1059.006</id>
+    </mitre>
+    <group>attack_indicator,execution,</group>
+  </rule>
+</group>

@@ -1,0 +1,93 @@
+<!--
+  101300-101349 : DNS security (dnsmasq sinkhole + query telemetry)
+  Managed by wazuh-siem-hardening
+
+  dnsmasq logs every query, reply and sinkhole hit.  This turns DNS
+  filtering into a first-class SIEM signal and replaces the DNS /
+  web-filtering role of a commercial NGFW.
+  NOTE: multiple top-level <group> blocks -> no XML declaration.
+-->
+
+<group name="local,dnsmasq,dns,">
+
+  <!-- dnsmasq child decoders all report the parent name ('aegis-dnsmasq'),
+       so decoded_as must name the parent and the rule must discriminate on a
+       decoded field.  decoded_as aegis-dnsmasq-query/-blocked never matched. -->
+  <rule id="101300" level="0">
+    <decoded_as>aegis-dnsmasq</decoded_as>
+    <field name="dns_query_type">\.+</field>
+    <description>DNS query record</description>
+  </rule>
+
+<rule id="100927" level="12">
+    <!-- Child of 101300: it lives in this file (read after 100900), so a
+         standalone TI rule there was always shadowed by the query record. -->
+    <if_sid>101300</if_sid>
+    <field name="dns_query_type">\.+</field>
+    <list field="dns_query" lookup="match_key">etc/lists/malicious-domain</list>
+    <description>DNS FILTER: $(srcip) tried to resolve malicious domain $(dns_query)</description>
+    <mitre>
+      <id>T1071.004</id>
+      <id>T1568</id>
+    </mitre>
+    <group>attack_indicator,ti_hit,dns,</group>
+  </rule>
+
+<rule id="100928" level="0">
+    <if_sid>100927</if_sid>
+    <list field="dns_query" lookup="match_key">etc/lists/allowlist-domain</list>
+    <description>DNS query for an allow-listed domain (suppressed)</description>
+  </rule>
+
+  <rule id="101301" level="10">
+    <decoded_as>aegis-dnsmasq</decoded_as>
+    <field name="dns_answer">^0\.0\.0\.0$</field>
+    <description>DNS FILTER BLOCKED: $(dns_query) resolved to $(dns_answer) (sinkhole)</description>
+    <mitre>
+      <id>T1071.004</id>
+      <id>T1568</id>
+    </mitre>
+    <group>attack_indicator,dns_blocked,ti_enforced,</group>
+  </rule>
+
+  <rule id="101302" level="9" frequency="100" timeframe="60" ignore="120">
+    <if_matched_sid>101300</if_matched_sid>
+    <same_source_ip />
+    <description>DNS FLOOD: 100+ queries from $(srcip) in 60s</description>
+    <mitre>
+      <id>T1498</id>
+      <id>T1071.004</id>
+    </mitre>
+    <group>attack_indicator,dns,</group>
+  </rule>
+
+  <rule id="101303" level="0">
+    <decoded_as>aegis-dnsmasq</decoded_as>
+    <field name="dns_answer" type="pcre2">(?i)NXDOMAIN</field>
+    <description>DNS NXDOMAIN reply</description>
+  </rule>
+
+  <rule id="101304" level="9" frequency="50" timeframe="60" ignore="120">
+    <if_matched_sid>101303</if_matched_sid>
+    <same_source_ip />
+    <description>DNS DGA / random subdomain behaviour: 50+ NXDOMAIN replies to $(srcip) in 60s</description>
+    <mitre>
+      <id>T1568.002</id>
+      <id>T1071.004</id>
+    </mitre>
+    <group>attack_indicator,dns,</group>
+  </rule>
+
+  <rule id="101305" level="8">
+    <decoded_as>aegis-dnsmasq</decoded_as>
+    <field name="dns_query_type">^TXT$</field>
+    <field name="dns_query" type="pcre2">^.{30,}$</field>
+    <description>Long TXT query from $(srcip): $(dns_query) - possible data-over-DNS</description>
+    <mitre>
+      <id>T1048</id>
+      <id>T1071.004</id>
+    </mitre>
+    <group>attack_indicator,dns,tunneling,</group>
+  </rule>
+
+</group>

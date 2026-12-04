@@ -1,0 +1,108 @@
+<!--
+  101700-101799 : ICMP drops, ping sweeps and network-layer DoS
+  Managed by wazuh-siem-hardening
+
+  Closes the gap where a plain `ping -t` produced no Wazuh event at all.
+  Wazuh agents are log collectors, not packet sniffers: ICMP only becomes
+  visible here when a firewall logs the drop (NFT-DROP) or Zeek writes
+  icmp.log.  A successful/allowed ping still produces no rule fire by design.
+
+  NOTE: multiple top-level <group> blocks -> no XML declaration.
+-->
+
+<group name="local,firewall,icmp,">
+
+  <!-- Anchored on stock 4100 (firewall root), the same anchor used by 100650.
+       The stock kernel decoder wins over our custom nftables decoder, so the
+       reliable condition is the raw NFT-DROP line, not decoded_as/proto. -->
+  <rule id="101700" level="12">
+    <if_sid>4100</if_sid>
+    <match>NFT-DROP</match>
+    <regex type="pcre2">PROTO=ICMP(?:\s|$)</regex>
+    <description>ICMP packet dropped from $(srcip) to $(dstip) - ping sweep / flood</description>
+    <mitre>
+      <id>T1498</id>
+      <id>T1046</id>
+    </mitre>
+    <group>attack_indicator,denial_of_service,</group>
+  </rule>
+
+  <rule id="101701" level="14" frequency="20" timeframe="60" ignore="180">
+    <if_matched_sid>101700</if_matched_sid>
+    <same_source_ip />
+    <description>ICMP flood: 20+ dropped packets from $(srcip) in 60s</description>
+    <mitre>
+      <id>T1498</id>
+    </mitre>
+    <group>attack_indicator,denial_of_service,</group>
+  </rule>
+
+  <rule id="101702" level="15" frequency="200" timeframe="60" ignore="300">
+    <if_matched_sid>101700</if_matched_sid>
+    <same_source_ip />
+    <description>Volumetric ICMP/DoS flood: 200+ dropped packets from $(srcip) in 60s</description>
+    <mitre>
+      <id>T1498</id>
+    </mitre>
+    <group>attack_indicator,denial_of_service,</group>
+  </rule>
+
+  <rule id="101703" level="10">
+    <if_sid>101700</if_sid>
+    <regex type="pcre2">TYPE=8(?:\s|$)</regex>
+    <description>ICMP echo request dropped - host probing from $(srcip)</description>
+    <mitre>
+      <id>T1046</id>
+    </mitre>
+    <group>attack_indicator,recon,</group>
+  </rule>
+
+  <!-- Allowed ICMP is logged (NFT-ICMP) so a plain ping -t is no longer invisible. -->
+  <rule id="101707" level="5">
+    <if_sid>4100</if_sid>
+    <match>NFT-ICMP</match>
+    <description>ICMP echo request observed by firewall (kernel NFT-ICMP log)</description>
+    <mitre>
+      <id>T1046</id>
+    </mitre>
+    <group>network,icmp,recon,</group>
+  </rule>
+
+  <rule id="101708" level="12" frequency="20" timeframe="60" ignore="180">
+    <if_matched_sid>101707</if_matched_sid>
+    <description>ICMP flood observed by firewall: 20+ echo requests in 60s</description>
+    <mitre>
+      <id>T1498</id>
+    </mitre>
+    <group>attack_indicator,denial_of_service,</group>
+  </rule>
+</group>
+
+<group name="local,zeek,icmp,network,">
+
+  <rule id="101704" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="_path">^icmp$</field>
+    <description>Zeek ICMP record</description>
+  </rule>
+
+  <rule id="101705" level="12" frequency="20" timeframe="60" ignore="180">
+    <if_matched_sid>101704</if_matched_sid>
+    <same_field>id.orig_h</same_field>
+    <description>ICMP flood observed by Zeek from $(id.orig_h) to $(id.resp_h)</description>
+    <mitre>
+      <id>T1498</id>
+    </mitre>
+    <group>attack_indicator,denial_of_service,</group>
+  </rule>
+
+  <rule id="101706" level="9">
+    <if_sid>101704</if_sid>
+    <field name="type" type="pcre2">^8$</field>
+    <description>ICMP echo request to monitored host from $(id.orig_h)</description>
+    <mitre>
+      <id>T1046</id>
+    </mitre>
+    <group>attack_indicator,recon,</group>
+  </rule>
+</group>

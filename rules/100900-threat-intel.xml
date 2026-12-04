@@ -1,0 +1,357 @@
+<!--
+  100900-100999 : Threat-intelligence / IOC matching
+  Managed by wazuh-siem-hardening
+
+  Lists (compiled CDB):
+    etc/lists/malicious-ip        malicious IPv4 + /8 /16 /24 subnets
+    etc/lists/malicious-domain    malicious domains
+    etc/lists/malicious-hash      malware MD5/SHA1/SHA256
+    etc/lists/tor-exit            Tor exit nodes
+    etc/lists/scanner-ip          known mass scanners
+    etc/lists/allowlist-ip        never-alert sources
+    etc/lists/critical-assets     asset-criticality map
+
+  These rules are children of the matching built-in group, so they
+  enrich the normal detection instead of replacing it.
+  NOTE: multiple top-level <group> blocks -> no XML declaration.
+-->
+
+<group name="local,threat_intel,ioc,">
+
+  <!-- =================== SSH / authentication =================== -->
+
+  <!-- Never alert on the manager / localhost even if a feed lists it. -->
+  <rule id="100900" level="0">
+    <if_group>authentication_failed</if_group>
+    <list field="srcip" lookup="address_match_key">etc/lists/allowlist-ip</list>
+    <description>Authentication event from an allow-listed source (suppressed)</description>
+  </rule>
+
+  <rule id="100901" level="12">
+    <if_group>authentication_failed</if_group>
+    <list field="srcip" lookup="address_match_key">etc/lists/malicious-ip</list>
+    <description>THREAT-INTEL HIT: authentication attempt from known malicious IP $(srcip)</description>
+    <mitre>
+      <id>T1110</id>
+      <id>T1078</id>
+    </mitre>
+    <group>attack_indicator,ti_hit,pci_dss_11.4,</group>
+  </rule>
+
+  <rule id="100902" level="14">
+    <if_group>authentication_success</if_group>
+    <list field="srcip" lookup="address_match_key">etc/lists/malicious-ip</list>
+    <description>CRITICAL: successful login from threat-intel malicious IP $(srcip)</description>
+    <mitre>
+      <id>T1078</id>
+      <id>T1110</id>
+    </mitre>
+    <group>attack_indicator,ti_hit,compromise,pci_dss_10.2.5,</group>
+  </rule>
+
+  <rule id="100903" level="13">
+    <if_group>authentication_failed</if_group>
+    <list field="srcip" lookup="address_match_key">etc/lists/tor-exit</list>
+    <description>Authentication attempt from a Tor exit node $(srcip)</description>
+    <mitre>
+      <id>T1090.003</id>
+      <id>T1110</id>
+    </mitre>
+    <group>attack_indicator,ti_hit,</group>
+  </rule>
+
+  <!-- =================== Firewall / network =================== -->
+
+  <rule id="100904" level="12">
+    <if_group>firewall</if_group>
+    <list field="srcip" lookup="address_match_key">etc/lists/malicious-ip</list>
+    <description>Firewall event from threat-intel malicious IP $(srcip)</description>
+    <mitre>
+      <id>T1595</id>
+      <id>T1046</id>
+    </mitre>
+    <group>attack_indicator,ti_hit,pci_dss_11.4,</group>
+  </rule>
+
+  <rule id="100905" level="11">
+    <if_group>firewall</if_group>
+    <list field="srcip" lookup="address_match_key">etc/lists/tor-exit</list>
+    <description>Firewall traffic from Tor exit node $(srcip)</description>
+    <mitre>
+      <id>T1090.003</id>
+    </mitre>
+    <group>attack_indicator,ti_hit,</group>
+  </rule>
+
+  <rule id="100906" level="9">
+    <if_group>firewall</if_group>
+    <list field="srcip" lookup="address_match_key">etc/lists/scanner-ip</list>
+    <description>Known internet scanner $(srcip) is probing the firewall</description>
+    <mitre>
+      <id>T1595</id>
+    </mitre>
+    <group>attack_indicator,ti_hit,</group>
+  </rule>
+
+  <rule id="100907" level="15">
+    <if_group>firewall</if_group>
+    <list field="srcip" lookup="address_match_key">etc/lists/malicious-ip</list>
+    <list field="dstip" lookup="address_match_key">etc/lists/critical-assets</list>
+    <description>CRITICAL ASSET under attack: malicious IP $(srcip) -> critical asset $(dstip)</description>
+    <mitre>
+      <id>T1595</id>
+      <id>T1190</id>
+    </mitre>
+    <group>attack_indicator,ti_hit,critical_asset,pci_dss_11.4,</group>
+  </rule>
+
+  <rule id="100908" level="14">
+    <if_group>firewall</if_group>
+    <list field="dstip" lookup="address_match_key">etc/lists/malicious-ip</list>
+    <description>Internal host is sending traffic to a known malicious IP $(dstip)</description>
+    <mitre>
+      <id>T1071</id>
+      <id>T1105</id>
+    </mitre>
+    <group>attack_indicator,ti_hit,c2,pci_dss_11.4,</group>
+  </rule>
+
+  <!-- =================== Web =================== -->
+
+  <rule id="100909" level="14">
+    <if_group>web</if_group>
+    <list field="srcip" lookup="address_match_key">etc/lists/malicious-ip</list>
+    <description>Web request from threat-intel malicious IP $(srcip)</description>
+    <mitre>
+      <id>T1190</id>
+      <id>T1595</id>
+    </mitre>
+    <group>attack_indicator,ti_hit,pci_dss_11.4,</group>
+  </rule>
+
+  <!-- =================== Suricata / IDS =================== -->
+
+  <rule id="100910" level="14">
+    <if_group>suricata</if_group>
+    <list field="srcip" lookup="address_match_key">etc/lists/malicious-ip</list>
+    <description>IDS alert from threat-intel malicious IP $(srcip)</description>
+    <mitre>
+      <id>T1071</id>
+      <id>T1595</id>
+    </mitre>
+    <group>attack_indicator,ti_hit,pci_dss_11.4,</group>
+  </rule>
+
+  <rule id="100911" level="15">
+    <if_group>suricata</if_group>
+    <list field="dstip" lookup="address_match_key">etc/lists/malicious-ip</list>
+    <description>IDS: internal host $(srcip) contacted a known malicious IP $(dstip)</description>
+    <mitre>
+      <id>T1071</id>
+      <id>T1105</id>
+    </mitre>
+    <group>attack_indicator,ti_hit,c2,pci_dss_11.4,</group>
+  </rule>
+
+  <rule id="100912" level="13">
+    <if_group>suricata</if_group>
+    <list field="srcip" lookup="address_match_key">etc/lists/tor-exit</list>
+    <description>IDS alert involving Tor exit node $(srcip)</description>
+    <mitre>
+      <id>T1090.003</id>
+    </mitre>
+    <group>attack_indicator,ti_hit,</group>
+  </rule>
+
+  <!-- =================== Windows =================== -->
+
+  <rule id="100913" level="13">
+    <if_group>windows</if_group>
+    <list field="srcip" lookup="address_match_key">etc/lists/malicious-ip</list>
+    <description>Windows event from threat-intel malicious IP $(srcip)</description>
+    <mitre>
+      <id>T1078</id>
+      <id>T1021</id>
+    </mitre>
+    <group>attack_indicator,ti_hit,pci_dss_11.4,</group>
+  </rule>
+
+  <rule id="100914" level="15">
+    <if_group>windows</if_group>
+    <list field="dstip" lookup="address_match_key">etc/lists/malicious-ip</list>
+    <description>Windows host $(agent.name) connected to known malicious IP $(dstip)</description>
+    <mitre>
+      <id>T1071</id>
+      <id>T1105</id>
+    </mitre>
+    <group>attack_indicator,ti_hit,c2,</group>
+  </rule>
+
+  <!-- =================== File hashes (FIM) =================== -->
+
+  <rule id="100915" level="15">
+    <if_group>syscheck</if_group>
+    <list field="md5" lookup="match_key">etc/lists/malicious-hash</list>
+    <description>MALWARE HASH MATCH (MD5) on $(file)</description>
+    <mitre>
+      <id>T1204</id>
+      <id>T1105</id>
+    </mitre>
+    <group>attack_indicator,ti_hit,malware,pci_dss_5.1,pci_dss_11.4,</group>
+  </rule>
+
+  <rule id="100916" level="15">
+    <if_group>syscheck</if_group>
+    <list field="sha1" lookup="match_key">etc/lists/malicious-hash</list>
+    <description>MALWARE HASH MATCH (SHA1) on $(file)</description>
+    <mitre>
+      <id>T1204</id>
+      <id>T1105</id>
+    </mitre>
+    <group>attack_indicator,ti_hit,malware,pci_dss_5.1,</group>
+  </rule>
+
+  <rule id="100917" level="15">
+    <if_group>syscheck</if_group>
+    <list field="sha256" lookup="match_key">etc/lists/malicious-hash</list>
+    <description>MALWARE HASH MATCH (SHA256) on $(file)</description>
+    <mitre>
+      <id>T1204</id>
+      <id>T1105</id>
+    </mitre>
+    <group>attack_indicator,ti_hit,malware,pci_dss_5.1,</group>
+  </rule>
+
+  <!-- =================== Zeek (L7 metadata) =================== -->
+
+  <rule id="100918" level="12">
+    <if_group>zeek</if_group>
+    <list field="id.orig_h" lookup="address_match_key">etc/lists/malicious-ip</list>
+    <description>Zeek: connection from malicious IP $(id.orig_h)</description>
+    <mitre>
+      <id>T1595</id>
+    </mitre>
+    <group>attack_indicator,ti_hit,</group>
+  </rule>
+
+  <rule id="100919" level="15">
+    <if_group>zeek</if_group>
+    <list field="id.resp_h" lookup="address_match_key">etc/lists/malicious-ip</list>
+    <description>Zeek: $(id.orig_h) connected to malicious IP $(id.resp_h)</description>
+    <mitre>
+      <id>T1071</id>
+      <id>T1105</id>
+    </mitre>
+    <group>attack_indicator,ti_hit,c2,</group>
+  </rule>
+
+  <rule id="100923" level="15">
+    <if_group>zeek</if_group>
+    <list field="md5" lookup="match_key">etc/lists/malicious-hash</list>
+    <description>Zeek FILE: malware MD5 transferred ($(md5))</description>
+    <mitre>
+      <id>T1204</id>
+      <id>T1105</id>
+    </mitre>
+    <group>attack_indicator,ti_hit,malware,</group>
+  </rule>
+
+  <rule id="100924" level="15">
+    <if_group>zeek</if_group>
+    <list field="sha256" lookup="match_key">etc/lists/malicious-hash</list>
+    <description>Zeek FILE: malware SHA256 transferred ($(sha256))</description>
+    <mitre>
+      <id>T1204</id>
+      <id>T1105</id>
+    </mitre>
+    <group>attack_indicator,ti_hit,malware,</group>
+  </rule>
+
+  <!-- =================== Suricata L7 fields =================== -->
+
+  <rule id="100925" level="13">
+    <if_group>suricata</if_group>
+    <list field="http.hostname" lookup="match_key">etc/lists/malicious-domain</list>
+    <description>IDS HTTP request to malicious domain $(http.hostname)</description>
+    <mitre>
+      <id>T1071.001</id>
+    </mitre>
+    <group>attack_indicator,ti_hit,web,</group>
+  </rule>
+
+  <rule id="100926" level="14">
+    <if_group>suricata</if_group>
+    <list field="dns.rrname" lookup="match_key">etc/lists/malicious-domain</list>
+    <description>IDS DNS lookup of malicious domain $(dns.rrname)</description>
+    <mitre>
+      <id>T1071.004</id>
+    </mitre>
+    <group>attack_indicator,ti_hit,dns,</group>
+  </rule>
+
+  <!-- =================== dnsmasq sinkhole =================== -->
+
+  <!-- level 0 child of 100927 = allowlist suppression -->
+  <!-- =================== Catch-all IOC matching =================== -->
+  <!-- Evaluated only when no earlier rule matched the event. -->
+
+  <rule id="100929" level="12">
+    <list field="srcip" lookup="address_match_key">etc/lists/malicious-ip</list>
+    <!-- The srcip option only accepts a plain address/CIDR (no regex), so
+         the "external only" filter lives in the feeds and in allowlist-ip. -->
+    <description>THREAT-INTEL HIT: event from known malicious IP $(srcip)</description>
+    <mitre>
+      <id>T1595</id>
+    </mitre>
+    <group>attack_indicator,ti_hit,</group>
+  </rule>
+
+  <rule id="100930" level="14">
+    <list field="dstip" lookup="address_match_key">etc/lists/malicious-ip</list>
+    <description>THREAT-INTEL HIT: internal host $(srcip) contacted malicious IP $(dstip)</description>
+    <mitre>
+      <id>T1071</id>
+      <id>T1105</id>
+    </mitre>
+    <group>attack_indicator,ti_hit,c2,</group>
+  </rule>
+
+  <rule id="100931" level="11">
+    <list field="srcip" lookup="address_match_key">etc/lists/tor-exit</list>
+    <description>THREAT-INTEL HIT: event from Tor exit node $(srcip)</description>
+    <mitre>
+      <id>T1090.003</id>
+    </mitre>
+    <group>attack_indicator,ti_hit,</group>
+  </rule>
+
+  <rule id="100932" level="15">
+    <list field="srcip" lookup="address_match_key">etc/lists/malicious-ip</list>
+    <list field="dstip" lookup="address_match_key">etc/lists/critical-assets</list>
+    <description>CRITICAL: malicious IP $(srcip) targeted critical asset $(dstip)</description>
+    <mitre>
+      <id>T1595</id>
+      <id>T1190</id>
+    </mitre>
+    <group>attack_indicator,ti_hit,critical_asset,</group>
+  </rule>
+
+  <rule id="100933" level="15">
+    <list field="md5" lookup="match_key">etc/lists/malicious-hash</list>
+    <description>MALWARE HASH MATCH (MD5) on $(file)</description>
+    <mitre>
+      <id>T1204</id>
+    </mitre>
+    <group>attack_indicator,ti_hit,malware,</group>
+  </rule>
+
+  <rule id="100934" level="15">
+    <list field="sha256" lookup="match_key">etc/lists/malicious-hash</list>
+    <description>MALWARE HASH MATCH (SHA256) on $(file)</description>
+    <mitre>
+      <id>T1204</id>
+    </mitre>
+    <group>attack_indicator,ti_hit,malware,</group>
+  </rule>
+
+</group>

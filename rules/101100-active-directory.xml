@@ -1,0 +1,261 @@
+<!--
+  101100-101199 : Active Directory / Windows identity attacks
+  Managed by wazuh-siem-hardening
+
+  These rules use the Wazuh Windows eventchannel fields
+  (win.system.eventID, win.eventdata.*).  They require the Windows
+  agent to collect the Security channel and a working Audit Policy.
+  NOTE: multiple top-level <group> blocks -> no XML declaration.
+-->
+
+<group name="local,active_directory,">
+
+  <!-- ==================== Kerberos abuse ==================== -->
+
+  <rule id="101100" level="13">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^4769$</field>
+    <field name="win.eventdata.ticketEncryptionType" type="pcre2">^(0x17|23)$</field>
+    <field name="win.eventdata.serviceName" negate="yes" type="pcre2">(?i)^krbtgt$</field>
+    <description>KERBEROASTING: RC4 service ticket requested by $(win.eventdata.targetUserName) for $(win.eventdata.serviceName)</description>
+    <mitre>
+      <id>T1558.003</id>
+      <id>T1078</id>
+    </mitre>
+    <group>attack_indicator,credential_access,pci_dss_10.2.5,</group>
+  </rule>
+
+  <rule id="101101" level="13">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^4768$</field>
+    <field name="win.eventdata.preAuthType" type="pcre2">^(0|)$</field>
+    <description>AS-REP ROASTING: pre-authentication disabled for $(win.eventdata.targetUserName)</description>
+    <mitre>
+      <id>T1558.004</id>
+    </mitre>
+    <group>attack_indicator,credential_access,</group>
+  </rule>
+
+  <rule id="101102" level="15">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^4662$</field>
+    <field name="win.eventdata.properties" type="pcre2">(?i)(1131f6aa-9c07-11d1-f79f-00c04fc2dcd2|1131f6ad-9c07-11d1-f79f-00c04fc2dcd2)</field>
+    <description>DCSYNC: directory replication rights used by $(win.eventdata.subjectUserName)</description>
+    <mitre>
+      <id>T1003.006</id>
+      <id>T1021.002</id>
+    </mitre>
+    <group>attack_indicator,credential_access,critical,</group>
+  </rule>
+
+  <!-- A DC replicates its own directory as LOCAL SYSTEM all day long; that is
+       the service itself, not a DCSYNC attack.  Any other principal reading
+       the replication GUIDs still alerts. -->
+  <rule id="101121" level="0">
+    <if_sid>101102</if_sid>
+    <field name="win.eventdata.subjectUserSid">^S-1-5-18$</field>
+    <description>DCSYNC: DC replicating as LOCAL SYSTEM (normal AD replication)</description>
+  </rule>
+
+  <rule id="101103" level="11">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^4769$</field>
+    <field name="win.eventdata.ticketEncryptionType" type="pcre2">^(0x17|23)$</field>
+    <field name="win.eventdata.serviceName" type="pcre2">(?i)^krbtgt$</field>
+    <description>Kerberos TGT issued with weak RC4 encryption for $(win.eventdata.targetUserName) - possible golden ticket</description>
+    <mitre>
+      <id>T1558.001</id>
+    </mitre>
+    <group>attack_indicator,credential_access,</group>
+  </rule>
+
+  <rule id="101112" level="7">
+    <!-- 60000 (Windows eventchannel base), not if_group windows: the
+         stock brute-force rule 60204 is in group windows and anchors
+         authentication_failed, which these rules declare -> tree cycle. -->
+    <if_sid>60000</if_sid>
+    <field name="win.system.eventID">^4771$</field>
+    <description>Kerberos pre-authentication failed for $(win.eventdata.targetUserName) from $(win.eventdata.ipAddress)</description>
+    <mitre>
+      <id>T1110</id>
+      <id>T1078</id>
+    </mitre>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="101113" level="11" frequency="10" timeframe="300" ignore="300">
+    <if_matched_sid>101112</if_matched_sid>
+    <same_source_ip />
+    <description>Kerberos password spraying: 10+ pre-auth failures from $(win.eventdata.ipAddress)</description>
+    <mitre>
+      <id>T1110.003</id>
+    </mitre>
+    <group>attack_indicator,brute_force,</group>
+  </rule>
+
+  <!-- ==================== Account / group changes ==================== -->
+
+  <rule id="101104" level="7">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^4720$</field>
+    <description>New Active Directory account created: $(win.eventdata.targetUserName) by $(win.eventdata.subjectUserName)</description>
+    <mitre>
+      <id>T1136.002</id>
+    </mitre>
+    <group>policy,identity,</group>
+  </rule>
+
+  <rule id="101105" level="11">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID" type="pcre2">^(4728|4732|4756)$</field>
+    <description>PRIVILEGED GROUP CHANGE: $(win.eventdata.memberName) added to $(win.eventdata.targetUserName) by $(win.eventdata.subjectUserName)</description>
+    <mitre>
+      <id>T1098</id>
+      <id>T1078</id>
+    </mitre>
+    <group>attack_indicator,privilege_escalation,</group>
+  </rule>
+
+  <rule id="101106" level="8">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^4724$</field>
+    <description>Password reset for $(win.eventdata.targetUserName) by $(win.eventdata.subjectUserName)</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+    <group>policy,identity,</group>
+  </rule>
+
+  <rule id="101107" level="5">
+    <!-- 60000 (Windows eventchannel base), not if_group windows: the
+         stock brute-force rule 60204 is in group windows and anchors
+         authentication_failed, which these rules declare -> tree cycle. -->
+    <if_sid>60000</if_sid>
+    <field name="win.system.eventID">^4740$</field>
+    <description>Account lockout: $(win.eventdata.targetUserName) from $(win.eventdata.ipAddress)</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="101108" level="11" frequency="5" timeframe="300" ignore="300">
+    <if_matched_sid>101107</if_matched_sid>
+    <description>Multiple account lockouts (5+) in 5 minutes - password spraying in progress</description>
+    <mitre>
+      <id>T1110.003</id>
+    </mitre>
+    <group>attack_indicator,brute_force,</group>
+  </rule>
+
+  <!-- ==================== Defence evasion / log tampering ==================== -->
+
+  <rule id="101109" level="15">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^1102$</field>
+    <description>CRITICAL: Windows Security audit log was cleared by $(win.eventdata.subjectUserName)</description>
+    <mitre>
+      <id>T1070.001</id>
+      <id>T1562.002</id>
+    </mitre>
+    <group>attack_indicator,defense_evasion,critical,</group>
+  </rule>
+
+  <rule id="101110" level="8">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^4648$</field>
+    <description>Explicit credentials used by $(win.eventdata.subjectUserName) for $(win.eventdata.targetUserName)</description>
+    <mitre>
+      <id>T1078</id>
+      <id>T1550</id>
+    </mitre>
+    <group>attack_indicator,lateral_movement,</group>
+  </rule>
+
+  <!-- ==================== Credential theft ==================== -->
+
+  <rule id="101111" level="13">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^4624$</field>
+    <field name="win.eventdata.logonType">^3$</field>
+    <field name="win.eventdata.authenticationPackageName" type="pcre2">(?i)^NTLM$</field>
+    <field name="win.eventdata.keyLength" type="pcre2">^0$</field>
+    <description>PASS-THE-HASH suspected: NTLM network logon with zero key length from $(win.eventdata.ipAddress)</description>
+    <mitre>
+      <id>T1550.002</id>
+      <id>T1078</id>
+    </mitre>
+    <group>attack_indicator,credential_access,lateral_movement,</group>
+  </rule>
+
+  <!-- ==================== Domain / directory changes ==================== -->
+
+  <rule id="101114" level="8">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^4672$</field>
+    <description>Special privileges assigned to $(win.eventdata.subjectUserName)</description>
+    <mitre>
+      <id>T1078</id>
+      <id>T1068</id>
+    </mitre>
+    <group>identity,</group>
+  </rule>
+
+  <!-- A domain controller re-asserts special privileges for its own machine
+       account (SERVER$) several times a minute; that is normal SMB activity,
+       not an identity attack.  Human accounts still alert. -->
+  <rule id="101120" level="0">
+    <if_sid>101114</if_sid>
+    <field name="win.eventdata.subjectUserName" type="pcre2">\$$</field>
+    <description>Windows machine account granted special privileges (normal DC activity)</description>
+  </rule>
+
+  <rule id="101119" level="0">
+    <if_sid>60106,60137</if_sid>
+    <field name="win.eventdata.targetUserName" type="pcre2">\$$</field>
+    <description>Windows machine-account logon/logoff (normal DC activity)</description>
+  </rule>
+
+  <rule id="101115" level="12">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^4706$</field>
+    <description>Domain trust created/changed: $(win.eventdata.targetDomainName)</description>
+    <mitre>
+      <id>T1484.002</id>
+    </mitre>
+    <group>attack_indicator,persistence,</group>
+  </rule>
+
+  <rule id="101116" level="8">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^5136$</field>
+    <description>Directory service object modified: $(win.eventdata.objectDN)</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+    <group>policy,identity,</group>
+  </rule>
+
+  <!-- ==================== Failed logon burst ==================== -->
+
+  <rule id="101117" level="4">
+    <!-- 60000 (Windows eventchannel base), not if_group windows: the
+         stock brute-force rule 60204 is in group windows and anchors
+         authentication_failed, which these rules declare -> tree cycle. -->
+    <if_sid>60000</if_sid>
+    <field name="win.system.eventID">^4625$</field>
+    <description>Windows logon failure for $(win.eventdata.targetUserName) from $(win.eventdata.ipAddress)</description>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="101118" level="11" frequency="15" timeframe="300" ignore="300">
+    <if_matched_sid>101117</if_matched_sid>
+    <same_source_ip />
+    <description>Windows brute force: 15+ failed logons from $(win.eventdata.ipAddress) in 5 minutes</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>attack_indicator,brute_force,</group>
+  </rule>
+
+</group>

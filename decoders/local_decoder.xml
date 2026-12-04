@@ -1,0 +1,36 @@
+<!--
+  Custom decoders for the Wazuh hardening suite.
+  Installed as /var/ossec/etc/decoders/local_decoder.xml
+  NOTE: Wazuh decoder files are a flat sequence of <decoder> elements,
+  so this file intentionally has no XML declaration.
+-->
+<!-- ================= nftables (kernel) drop logs ================= -->
+<decoder name="nftables">
+  <prematch>NFT-DROP</prematch>
+  <regex offset="after_prematch">SRC=(\S+) DST=(\S+) .*PROTO=(\S+) SPT=(\d+) DPT=(\d+)</regex>
+  <order>srcip,dstip,proto,sport,dport</order>
+</decoder>
+
+<decoder name="nftables-fwd">
+  <prematch>NFT-FWD-DROP</prematch>
+  <regex offset="after_prematch">SRC=(\S+) DST=(\S+) .*PROTO=(\S+) SPT=(\d+) DPT=(\d+)</regex>
+  <order>srcip,dstip,proto,sport,dport</order>
+</decoder>
+
+<!-- Fallback: lines without PROTO (some ICMP / IPv6 cases) -->
+<decoder name="nftables-simple">
+  <prematch>NFT-DROP</prematch>
+  <regex offset="after_prematch">SRC=(\S+) DST=(\S+)</regex>
+  <order>srcip,dstip</order>
+</decoder>
+
+<!-- ================= Sudo with full command ================= -->
+<!-- sudo logs look like:
+       sudo:   alice : TTY=pts/0 ; PWD=/home/alice ; USER=root ; COMMAND=/usr/bin/id
+     The prematch consumes "COMMAND=" so the regex starts right after it. -->
+<decoder name="sudo-command">
+  <program_name>sudo</program_name>
+  <prematch>COMMAND=</prematch>
+  <regex offset="after_prematch">(.+)$</regex>
+  <order>command</order>
+</decoder>

@@ -1,0 +1,650 @@
+<!--
+  101600-101699 : Asset-specific defence (AD server, Apache server, red team)
+  Managed by wazuh-siem-hardening
+
+  Assets (see conf/vars.env):
+    192.0.2.200  AD domain controller (Windows Server)
+    192.0.2.50   Apache web server (Ubuntu)
+    192.0.2.70   red-team host (Linux attack-simulation VM)
+
+  AD rules use the Windows eventchannel fields (win.system.eventID,
+  win.eventdata.*).  Apache rules use the web/accesslog decoders plus
+  FIM and auditd.  Red-team rules label activity from the red-team host so
+  the AI can separate authorised simulations from real attacks.
+
+  NOTE: multiple top-level <group> blocks -> no XML declaration.
+-->
+
+<group name="local,active_directory,asset_defense,">
+
+  <!-- ==================== AD object protection ==================== -->
+
+  <rule id="101600" level="14">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^5136$</field>
+    <field name="win.eventdata.objectDN" type="pcre2">(?i)CN=AdminSDHolder</field>
+    <description>AD PERSISTENCE: AdminSDHolder modified by $(win.eventdata.subjectUserName)</description>
+    <mitre>
+      <id>T1098</id>
+      <id>T1562.001</id>
+    </mitre>
+    <group>attack_indicator,asset_defense,persistence,critical,</group>
+  </rule>
+
+  <rule id="101601" level="11">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^5136$</field>
+    <field name="win.eventdata.objectDN" type="pcre2">(?i)(CN=Policies,CN=System|CN=Group Policy Container)</field>
+    <description>AD GPO modified by $(win.eventdata.subjectUserName): $(win.eventdata.objectDN)</description>
+    <mitre>
+      <id>T1484.001</id>
+      <id>T1098</id>
+    </mitre>
+    <group>attack_indicator,asset_defense,policy,</group>
+  </rule>
+
+  <rule id="101602" level="14">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID" type="pcre2">^(4765|4766)$</field>
+    <description>AD SID-HISTORY injection attempt for $(win.eventdata.targetUserName)</description>
+    <mitre>
+      <id>T1134.005</id>
+      <id>T1078</id>
+    </mitre>
+    <group>attack_indicator,asset_defense,privilege_escalation,critical,</group>
+  </rule>
+
+  <rule id="101603" level="15">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^4724$</field>
+    <field name="win.eventdata.targetUserName" type="pcre2">(?i)^krbtgt$</field>
+    <description>CRITICAL: krbtgt password reset by $(win.eventdata.subjectUserName) - golden-ticket preparation</description>
+    <mitre>
+      <id>T1098</id>
+      <id>T1558.001</id>
+    </mitre>
+    <group>attack_indicator,asset_defense,credential_access,critical,</group>
+  </rule>
+
+  <rule id="101614" level="14">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^5136$</field>
+    <field name="win.eventdata.attributeLDAPDisplayName" type="pcre2">(?i)^msDS-AllowedToActOnBehalfOfOtherIdentity$</field>
+    <description>RESOURCE-BASED CONSTRAINED DELEGATION (RBCD) configured by $(win.eventdata.subjectUserName)</description>
+    <mitre>
+      <id>T1098</id>
+      <id>T1550</id>
+    </mitre>
+    <group>attack_indicator,asset_defense,privilege_escalation,critical,</group>
+  </rule>
+
+  <rule id="101615" level="11">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^5136$</field>
+    <field name="win.eventdata.attributeLDAPDisplayName" type="pcre2">(?i)^(servicePrincipalName|userAccountControl)$</field>
+    <description>AD account attributes changed by $(win.eventdata.subjectUserName) on $(win.eventdata.objectDN)</description>
+    <mitre>
+      <id>T1098</id>
+      <id>T1558.003</id>
+    </mitre>
+    <group>attack_indicator,asset_defense,identity,</group>
+  </rule>
+
+  <rule id="101623" level="14">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^5136$</field>
+    <field name="win.eventdata.attributeLDAPDisplayName" type="pcre2">(?i)^msDS-KeyCredentialLink$</field>
+    <description>SHADOW CREDENTIALS: msDS-KeyCredentialLink modified by $(win.eventdata.subjectUserName)</description>
+    <mitre>
+      <id>T1098</id>
+      <id>T1556</id>
+    </mitre>
+    <group>attack_indicator,asset_defense,credential_access,critical,</group>
+  </rule>
+
+  <rule id="101624" level="12">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^5136$</field>
+    <field name="win.eventdata.attributeLDAPDisplayName" type="pcre2">(?i)^msDS-AllowedToDelegateTo$</field>
+    <description>UNCONSTRAINED / CONSTRAINED DELEGATION configured by $(win.eventdata.subjectUserName)</description>
+    <mitre>
+      <id>T1134.001</id>
+      <id>T1098</id>
+    </mitre>
+    <group>attack_indicator,asset_defense,privilege_escalation,</group>
+  </rule>
+
+  <rule id="101625" level="7">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^4741$</field>
+    <description>AD computer account created: $(win.eventdata.targetUserName) by $(win.eventdata.subjectUserName)</description>
+    <mitre>
+      <id>T1136.002</id>
+    </mitre>
+    <group>identity,asset_defense,</group>
+  </rule>
+
+  <rule id="101626" level="15">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^4662$</field>
+    <field name="win.eventdata.properties" type="pcre2">(?i)(1131f6aa-9c07-11d1-f79f-00c04fc2dcd2|1131f6ad-9c07-11d1-f79f-00c04fc2dcd2)</field>
+    <field name="win.eventdata.subjectUserName" negate="yes" type="pcre2">\$$</field>
+    <description>DCSYNC by a user account: $(win.eventdata.subjectUserName) used directory replication rights</description>
+    <mitre>
+      <id>T1003.006</id>
+      <id>T1021.002</id>
+    </mitre>
+    <group>attack_indicator,asset_defense,credential_access,critical,</group>
+  </rule>
+
+  <!-- ==================== AD credential attacks ==================== -->
+
+  <rule id="101604" level="4">
+    <!-- 60000 (Windows eventchannel base), not if_group windows: the
+         stock brute-force rule 60204 is in group windows and anchors
+         authentication_failed, which these rules declare -> tree cycle. -->
+    <if_sid>60000</if_sid>
+    <field name="win.system.eventID">^4776$</field>
+    <description>NTLM credential validation failed for $(win.eventdata.targetUserName) from $(win.eventdata.workstation)</description>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="101605" level="12" frequency="10" timeframe="300" ignore="300">
+    <if_matched_sid>101604</if_matched_sid>
+    <description>NTLM brute force / pass-the-hash: 10+ credential failures in 5 minutes</description>
+    <mitre>
+      <id>T1110</id>
+      <id>T1550.002</id>
+    </mitre>
+    <group>attack_indicator,asset_defense,brute_force,</group>
+  </rule>
+
+  <rule id="101616" level="13" frequency="10" timeframe="300" ignore="300">
+    <if_matched_sid>101100</if_matched_sid>
+    <description>KERBEROASTING BURST: 10+ RC4 service tickets requested in 5 minutes</description>
+    <mitre>
+      <id>T1558.003</id>
+    </mitre>
+    <group>attack_indicator,asset_defense,credential_access,</group>
+  </rule>
+
+  <rule id="101617" level="13" frequency="5" timeframe="300" ignore="300">
+    <if_matched_sid>101101</if_matched_sid>
+    <description>AS-REP ROASTING BURST: 5+ accounts with pre-authentication disabled queried</description>
+    <mitre>
+      <id>T1558.004</id>
+    </mitre>
+    <group>attack_indicator,asset_defense,credential_access,</group>
+  </rule>
+
+  <rule id="101611" level="13">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^4624$</field>
+    <field name="win.eventdata.logonType">^3$</field>
+    <field name="win.eventdata.targetUserName" type="pcre2">(?i)^ANONYMOUS LOGON$</field>
+    <description>ANONYMOUS network logon on $(agent.name) - possible PetitPotam / relay attack</description>
+    <mitre>
+      <id>T1078</id>
+      <id>T1021.002</id>
+    </mitre>
+    <group>attack_indicator,asset_defense,lateral_movement,</group>
+  </rule>
+
+  <!-- ==================== Lateral movement ==================== -->
+
+  <rule id="101606" level="10">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID" type="pcre2">^(5140|5145)$</field>
+    <field name="win.eventdata.shareName" type="pcre2">(?i)(ADMIN\$|C\$|IPC\$|NETLOGON|SYSVOL)$</field>
+    <field name="win.eventdata.subjectUserName" negate="yes" type="pcre2">\$$</field>
+    <description>ADMIN SHARE access by $(win.eventdata.subjectUserName): $(win.eventdata.shareName)</description>
+    <mitre>
+      <id>T1021.002</id>
+      <id>T1039</id>
+    </mitre>
+    <group>attack_indicator,asset_defense,lateral_movement,</group>
+  </rule>
+
+  <rule id="101608" level="10">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^4648$</field>
+    <field name="win.eventdata.targetServerName" negate="yes" type="pcre2">(?i)^(localhost|)$</field>
+    <description>Explicit credentials used by $(win.eventdata.subjectUserName) against remote $(win.eventdata.targetServerName)</description>
+    <mitre>
+      <id>T1078</id>
+      <id>T1021</id>
+    </mitre>
+    <group>attack_indicator,asset_defense,lateral_movement,</group>
+  </rule>
+
+  <rule id="101607" level="13">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^7045$</field>
+    <field name="win.eventdata.imagePath" type="pcre2">(?i)(\\Temp\\|\\Users\\|\\ProgramData\\|\\AppData\\|\\Public\\|powershell|cmd\.exe)</field>
+    <description>SUSPICIOUS SERVICE installed: $(win.eventdata.serviceName) -> $(win.eventdata.imagePath)</description>
+    <mitre>
+      <id>T1543.003</id>
+      <id>T1569.002</id>
+    </mitre>
+    <group>attack_indicator,asset_defense,persistence,</group>
+  </rule>
+
+  <rule id="101621" level="14">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^7045$</field>
+    <field name="win.eventdata.serviceName" type="pcre2">(?i)(PSEXESVC|remcom|winexe|paexec)</field>
+    <description>REMOTE EXECUTION SERVICE installed: $(win.eventdata.serviceName)</description>
+    <mitre>
+      <id>T1569.002</id>
+      <id>T1021.002</id>
+    </mitre>
+    <group>attack_indicator,asset_defense,lateral_movement,critical,</group>
+  </rule>
+
+  <rule id="101622" level="10">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^4697$</field>
+    <description>Windows service installed via Security event: $(win.eventdata.serviceName) by $(win.eventdata.subjectUserName)</description>
+    <mitre>
+      <id>T1543.003</id>
+    </mitre>
+    <group>attack_indicator,asset_defense,persistence,</group>
+  </rule>
+
+  <!-- ==================== Exploitation ==================== -->
+
+  <rule id="101609" level="13">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^808$</field>
+    <field name="win.system.providerName" type="pcre2">(?i)PrintService</field>
+    <description>PRINT SPOOLER exploitation attempt (PrintNightmare) on $(agent.name)</description>
+    <mitre>
+      <id>T1068</id>
+      <id>T1543.003</id>
+    </mitre>
+    <group>attack_indicator,asset_defense,privilege_escalation,critical,</group>
+  </rule>
+
+  <rule id="101610" level="14">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID" type="pcre2">^(5827|5828|5829)$</field>
+    <description>NETLOGON vulnerability event on $(agent.name) - possible Zerologon</description>
+    <mitre>
+      <id>T1210</id>
+      <id>T1068</id>
+    </mitre>
+    <group>attack_indicator,asset_defense,critical,</group>
+  </rule>
+
+  <!-- ==================== Tooling / execution ==================== -->
+
+  <rule id="101612" level="15">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^1$</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(mimikatz|rubeus|sharphound|bloodhound|secretsdump|psexec|wce|ntdsutil|vssadmin|diskshadow|esentutl|crackmapexec|netexec)(\.exe)?$</field>
+    <description>AD ATTACK TOOL executed on $(agent.name): $(win.eventdata.image)</description>
+    <mitre>
+      <id>T1003</id>
+      <id>T1558</id>
+      <id>T1087.002</id>
+    </mitre>
+    <group>attack_indicator,asset_defense,credential_access,critical,</group>
+  </rule>
+
+  <rule id="101629" level="15">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^4688$</field>
+    <field name="win.eventdata.newProcessName" type="pcre2">(?i)\\(mimikatz|rubeus|sharphound|bloodhound|secretsdump|psexec|wce|ntdsutil|vssadmin|diskshadow|esentutl|crackmapexec|netexec)(\.exe)?$</field>
+    <description>AD ATTACK TOOL executed on $(agent.name): $(win.eventdata.newProcessName)</description>
+    <mitre>
+      <id>T1003</id>
+      <id>T1558</id>
+      <id>T1087.002</id>
+    </mitre>
+    <group>attack_indicator,asset_defense,credential_access,critical,</group>
+  </rule>
+
+  <rule id="101613" level="15">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID" type="pcre2">^(1|4688)$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(ntdsutil.*\bifm\b|vssadmin.*create\s+shadow|diskshadow.*exec|esentutl.*ntds\.dit|reg\s+save\s+hklm\\sam)</field>
+    <description>AD DATABASE / credential hive theft on $(agent.name): $(win.eventdata.commandLine)</description>
+    <mitre>
+      <id>T1003.003</id>
+      <id>T1003.002</id>
+    </mitre>
+    <group>attack_indicator,asset_defense,credential_access,critical,</group>
+  </rule>
+
+  <rule id="101618" level="10">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID" type="pcre2">^(1121|1122)$</field>
+    <field name="win.system.providerName" type="pcre2">(?i)Defender</field>
+    <description>DEFENDER ASR blocked an operation on $(agent.name)</description>
+    <mitre>
+      <id>T1562.001</id>
+      <id>T1204</id>
+    </mitre>
+    <group>attack_indicator,asset_defense,malware,</group>
+  </rule>
+
+  <rule id="101619" level="12">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^4104$</field>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)(downloadstring|invoke-expression|\biex\b|frombase64string|net\.webclient|invoke-webrequest|mimikatz|sekurlsa|rubeus|sharphound)</field>
+    <description>SUSPICIOUS POWERSHELL SCRIPT BLOCK on $(agent.name)</description>
+    <mitre>
+      <id>T1059.001</id>
+      <id>T1027</id>
+    </mitre>
+    <group>attack_indicator,asset_defense,execution,powershell,</group>
+  </rule>
+
+  <rule id="101620" level="12">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^4688$</field>
+    <field name="win.eventdata.newProcessName" type="pcre2">(?i)(powershell|pwsh)\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(-enc(odedcommand)?\s|-nop\s|-w\s+hidden|frombase64string)</field>
+    <description>ENCODED / HIDDEN POWERSHELL executed on $(agent.name): $(win.eventdata.commandLine)</description>
+    <mitre>
+      <id>T1059.001</id>
+      <id>T1027</id>
+    </mitre>
+    <group>attack_indicator,asset_defense,execution,powershell,</group>
+  </rule>
+
+</group>
+
+<group name="local,asset_defense,">
+
+  <!-- ==================== Apache web server ==================== -->
+
+  <rule id="101640" level="11">
+    <if_group>web|accesslog|apache|syslog</if_group>
+    <match>ModSecurity: Access denied</match>
+    <description>WAF BLOCK: ModSecurity denied a request</description>
+    <mitre>
+      <id>T1190</id>
+      <id>T1595</id>
+    </mitre>
+    <group>attack_indicator,asset_defense,</group>
+  </rule>
+
+  <rule id="101641" level="9">
+    <if_group>web|accesslog|apache|syslog</if_group>
+    <regex type="pcre2">ModSecurity: Warning.*\[id "9[0-9]{5}"\]</regex>
+    <description>WAF ALERT: ModSecurity CRS rule triggered</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>attack_indicator,asset_defense,</group>
+  </rule>
+
+  <rule id="101642" level="7">
+    <if_group>web|accesslog|apache</if_group>
+    <match>client denied by server configuration</match>
+    <description>Apache denied access for $(srcip): $(url)</description>
+    <mitre>
+      <id>T1595</id>
+      <id>T1083</id>
+    </mitre>
+    <group>asset_defense,recon,</group>
+  </rule>
+
+  <rule id="101643" level="11">
+    <if_group>syscheck</if_group>
+    <field name="file" type="pcre2">(?i)/(\.htaccess|\.htpasswd)$</field>
+    <description>APACHE CONFIG PERSISTENCE: $(file) changed on $(agent.name)</description>
+    <mitre>
+      <id>T1505.003</id>
+      <id>T1098</id>
+    </mitre>
+    <group>attack_indicator,asset_defense,web,persistence,</group>
+  </rule>
+
+  <rule id="101644" level="9">
+    <if_group>syscheck</if_group>
+    <field name="file" type="pcre2">^/etc/(apache2|httpd)/</field>
+    <description>APACHE CONFIG changed on $(agent.name): $(file)</description>
+    <mitre>
+      <id>T1562.001</id>
+      <id>T1098</id>
+    </mitre>
+    <group>attack_indicator,asset_defense,web,defense_evasion,</group>
+  </rule>
+
+  <rule id="101645" level="13">
+    <if_group>syscheck</if_group>
+    <field name="file" type="pcre2">^/var/log/(apache2|httpd)/</field>
+    <description>APACHE LOG TAMPER: $(file) changed/deleted on $(agent.name) - possible anti-forensics</description>
+    <mitre>
+      <id>T1070.002</id>
+      <id>T1562.002</id>
+    </mitre>
+    <group>attack_indicator,asset_defense,web,defense_evasion,critical,</group>
+  </rule>
+
+  <rule id="101646" level="8">
+    <regex type="pcre2">(?i)(Stopped|Stopping|Failed to start) (The )?Apache</regex>
+    <description>APACHE SERVICE stopped or failed on $(agent.name)</description>
+    <mitre>
+      <id>T1562.001</id>
+      <id>T1489</id>
+    </mitre>
+    <group>attack_indicator,asset_defense,web,defense_evasion,</group>
+  </rule>
+
+  <rule id="101647" level="14">
+    <if_group>audit</if_group>
+    <regex type="pcre2">(?i)(uid=33|www-data).*(bash|/bin/sh|python|perl|curl|wget|nc |socat|base64)</regex>
+    <description>WEB USER SPAWNED A SHELL / DOWNLOAD UTILITY on $(agent.name) - possible webshell</description>
+    <mitre>
+      <id>T1059.004</id>
+      <id>T1505.003</id>
+    </mitre>
+    <group>attack_indicator,asset_defense,web,execution,critical,</group>
+  </rule>
+
+  <rule id="101648" level="14">
+    <if_group>web|accesslog</if_group>
+    <url type="pcre2">(?i)\(\)\s*\{.*\};\s*(/bin/|echo|wget|curl)</url>
+    <description>SHELLSHOCK exploitation attempt from $(srcip)</description>
+    <mitre>
+      <id>T1190</id>
+      <id>T1059.004</id>
+    </mitre>
+    <group>attack_indicator,asset_defense,</group>
+  </rule>
+
+  <rule id="101649" level="15">
+    <if_group>web|accesslog</if_group>
+    <url type="pcre2">(?i)\$\{jndi:(ldap|rmi|dns|http)</url>
+    <description>LOG4SHELL exploitation attempt from $(srcip)</description>
+    <mitre>
+      <id>T1190</id>
+      <id>T1059.007</id>
+    </mitre>
+    <group>attack_indicator,asset_defense,critical,</group>
+  </rule>
+
+  <rule id="101650" level="15">
+    <if_group>web|accesslog</if_group>
+    <url type="pcre2">(?i)class\.module\.classLoader</url>
+    <description>SPRING4SHELL exploitation attempt from $(srcip)</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>attack_indicator,asset_defense,critical,</group>
+  </rule>
+
+  <rule id="101651" level="1">
+    <if_group>web|accesslog</if_group>
+    <status>^5[0-9][0-9]$</status>
+    <options>no_log</options>
+    <description>Web request returned a 5xx error</description>
+  </rule>
+
+  <rule id="101652" level="9" frequency="20" timeframe="60" ignore="120">
+    <if_matched_sid>101651</if_matched_sid>
+    <same_source_ip />
+    <description>WEB EXPLOITATION BURST: 20+ server errors returned to $(srcip) in 60s</description>
+    <mitre>
+      <id>T1190</id>
+      <id>T1499</id>
+    </mitre>
+    <!-- no 'web' label: its parent rule 101651 anchors on web (cycle). -->
+    <group>attack_indicator,asset_defense,</group>
+  </rule>
+
+</group>
+
+<group name="local,red_team,attack_simulation,">
+
+  <!-- ==================== Authorised red-team (red-team-host) ==================== -->
+  <!-- These rules increase visibility for the AI but are deliberately NOT
+       wired to Active Response, so the simulation host is never blocked. -->
+
+  <rule id="101660" level="8">
+    <if_group>firewall</if_group>
+    <list field="srcip" lookup="address_match_key">etc/lists/red-team-ip</list>
+    <description>RED TEAM: network probe/scan from authorised host $(srcip)</description>
+    <mitre>
+      <id>T1595</id>
+      <id>T1046</id>
+    </mitre>
+    <group>red_team,attack_simulation,recon,</group>
+  </rule>
+
+  <rule id="101661" level="10">
+    <if_group>suricata</if_group>
+    <list field="srcip" lookup="address_match_key">etc/lists/red-team-ip</list>
+    <description>RED TEAM: IDS alert from authorised host $(srcip)</description>
+    <mitre>
+      <id>T1595</id>
+      <id>T1190</id>
+    </mitre>
+    <group>red_team,attack_simulation,</group>
+  </rule>
+
+  <rule id="101662" level="8">
+    <if_group>zeek</if_group>
+    <list field="id.orig_h" lookup="address_match_key">etc/lists/red-team-ip</list>
+    <description>RED TEAM: network activity from authorised host $(id.orig_h)</description>
+    <mitre>
+      <id>T1046</id>
+      <id>T1595</id>
+    </mitre>
+    <group>red_team,attack_simulation,recon,</group>
+  </rule>
+
+  <rule id="101663" level="10">
+    <if_group>authentication_failed</if_group>
+    <list field="srcip" lookup="address_match_key">etc/lists/red-team-ip</list>
+    <description>RED TEAM: authentication attack from authorised host $(srcip)</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>red_team,attack_simulation,brute_force,</group>
+  </rule>
+
+  <rule id="101664" level="10">
+    <if_group>web</if_group>
+    <list field="srcip" lookup="address_match_key">etc/lists/red-team-ip</list>
+    <description>RED TEAM: web attack from authorised host $(srcip): $(url)</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>red_team,attack_simulation,</group>
+  </rule>
+
+  <rule id="101665" level="12">
+    <if_group>windows</if_group>
+    <list field="win.eventdata.ipAddress" lookup="address_match_key">etc/lists/red-team-ip</list>
+    <description>RED TEAM: AD/Windows attack from authorised host $(win.eventdata.ipAddress)</description>
+    <mitre>
+      <id>T1078</id>
+      <id>T1110</id>
+    </mitre>
+    <group>red_team,attack_simulation,active_directory,</group>
+  </rule>
+
+  <rule id="101666" level="12">
+    <if_group>attack_indicator</if_group>
+    <list field="srcip" lookup="address_match_key">etc/lists/red-team-ip</list>
+    <list field="dstip" lookup="address_match_key">etc/lists/critical-assets</list>
+    <description>RED TEAM: simulated attack from $(srcip) against critical asset $(dstip)</description>
+    <mitre>
+      <id>T1595</id>
+      <id>T1190</id>
+    </mitre>
+    <group>red_team,attack_simulation,critical_asset,</group>
+  </rule>
+
+  <rule id="101667" level="12">
+    <if_group>authentication_success</if_group>
+    <list field="srcip" lookup="address_match_key">etc/lists/red-team-ip</list>
+    <description>RED TEAM: successful login during a simulation from $(srcip) - check whether it is expected</description>
+    <mitre>
+      <id>T1078</id>
+      <id>T1110</id>
+    </mitre>
+    <group>red_team,attack_simulation,compromise,</group>
+  </rule>
+
+  <rule id="101668" level="8">
+    <if_group>audit</if_group>
+    <regex type="pcre2">(?i)(nmap|masscan|sqlmap|nikto|hydra|medusa|msfconsole|metasploit|responder|impacket|rubeus|sharphound|crackmapexec|netexec|bloodhound|hashcat|john)</regex>
+    <description>RED TEAM TOOL executed on $(agent.name)</description>
+    <mitre>
+      <id>T1595</id>
+      <id>T1110</id>
+    </mitre>
+    <group>red_team,attack_simulation,recon,</group>
+  </rule>
+
+</group>
+
+<group name="local,critical_asset,asset_defense,">
+
+  <!-- ==================== Asset criticality escalation ==================== -->
+
+  <rule id="101670" level="12">
+    <if_group>attack_indicator</if_group>
+    <list field="dstip" lookup="address_match_key">etc/lists/critical-assets</list>
+    <!-- Red-team hosts must never be labelled as critical-asset attackers;
+         without this the rule shadows the red_team rules (101660/101665). -->
+    <list field="srcip" lookup="not_match_key">etc/lists/red-team-ip</list>
+    <description>CRITICAL ASSET: attack against $(dstip) on $(agent.name)</description>
+    <mitre>
+      <id>T1595</id>
+    </mitre>
+    <group>critical_asset,asset_defense,</group>
+  </rule>
+
+  <rule id="101671" level="12">
+    <if_group>suricata</if_group>
+    <list field="dstip" lookup="address_match_key">etc/lists/critical-assets</list>
+    <!-- Keeps 101666 (red team vs critical asset) reachable: this rule is
+         defined later, so it would otherwise shadow it. -->
+    <list field="srcip" lookup="not_match_key">etc/lists/red-team-ip</list>
+    <description>CRITICAL ASSET: IDS alert targeting $(dstip)</description>
+    <mitre>
+      <id>T1595</id>
+      <id>T1190</id>
+    </mitre>
+    <group>attack_indicator,critical_asset,asset_defense,</group>
+  </rule>
+
+  <rule id="101672" level="10">
+    <if_group>firewall</if_group>
+    <regex type="pcre2">^(?!.*NFT-ICMP).*$</regex>
+    <list field="dstip" lookup="address_match_key">etc/lists/critical-assets</list>
+    <list field="srcip" lookup="not_match_key">etc/lists/red-team-ip</list>
+    <description>CRITICAL ASSET: blocked traffic targeting $(dstip) from $(srcip)</description>
+    <mitre>
+      <id>T1595</id>
+    </mitre>
+    <group>critical_asset,asset_defense,</group>
+  </rule>
+
+</group>

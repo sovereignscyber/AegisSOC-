@@ -1,0 +1,65 @@
+{
+  "fixture": "icmp-flood",
+  "description": "NFT-DROP ICMP echo requests from 203.0.113.9 - rule 101700 (raw lines also in icmp-flood.log)",
+  "source_type": "network",
+  "raw_ref": {
+    "file": "fixtures/detection/icmp-flood.log",
+    "inode": 1,
+    "offset": 0,
+    "length": 7
+  },
+  "raw": [
+    {
+      "schema": "aegis.alert.v3",
+      "event_id": "fx-icmp-0",
+      "timestamp": "2026-11-20T12:00:00Z",
+      "rule": {
+        "id": "101700",
+        "level": 12,
+        "description": "ICMP packet dropped from 203.0.113.9 to 192.0.2.100 - ping sweep / flood",
+        "mitre": {
+          "id": [
+            "T1498",
+            "T1046"
+          ]
+        },
+        "groups": [
+          "local"
+        ]
+      },
+      "agent": {
+        "name": "siem",
+        "id": "000"
+      },
+      "asset": {
+        "role": "server",
+        "criticality": 8,
+        "source": {
+          "ip": "203.0.113.9"
+        },
+        "target": {
+          "ip": "192.0.2.100"
+        }
+      },
+      "data": {},
+      "full_log": "Nov 20 12:00:00 siem kernel: NFT-DROP: IN=eth0 SRC=203.0.113.9 DST=192.0.2.100 PROTO=ICMP TYPE=8"
+    }
+  ],
+  "expected": {
+    "event_type": "alert",
+    "severity_level": 12,
+    "severity_label": "critical",
+    "rule_id": "101700",
+    "auth_outcome": null,
+    "mitre": [
+      "T1498",
+      "T1046"
+    ],
+    "detector": null,
+    "detection_name": null,
+    "detection_severity": null,
+    "detection_mitre": [],
+    "min_detections": 0,
+    "not_implemented": null
+  }
+}

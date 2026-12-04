@@ -1,0 +1,106 @@
+{
+  "fixture": "dns-anomaly",
+  "description": "Six long high-entropy labels under one parent (netdetect dns_tunnel)",
+  "source_type": "network",
+  "raw_ref": {
+    "file": "fixtures/detection/dns-anomaly.log",
+    "inode": 1,
+    "offset": 0,
+    "length": 1
+  },
+  "raw": [
+    {
+      "_path": "dns",
+      "ts": 1794960000.0,
+      "id.orig_h": "192.0.2.100",
+      "id.orig_p": 40000,
+      "id.resp_h": "192.0.2.200",
+      "id.resp_p": 53,
+      "proto": "udp",
+      "uid": "FDNS0",
+      "query": "a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8s9t0.data.evil.example",
+      "qtype_name": "A",
+      "rcode_name": "NOERROR"
+    },
+    {
+      "_path": "dns",
+      "ts": 1794960010.0,
+      "id.orig_h": "192.0.2.100",
+      "id.orig_p": 40010,
+      "id.resp_h": "192.0.2.200",
+      "id.resp_p": 53,
+      "proto": "udp",
+      "uid": "FDNS10",
+      "query": "b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8s9t0u1.data.evil.example",
+      "qtype_name": "A",
+      "rcode_name": "NOERROR"
+    },
+    {
+      "_path": "dns",
+      "ts": 1794960020.0,
+      "id.orig_h": "192.0.2.100",
+      "id.orig_p": 40020,
+      "id.resp_h": "192.0.2.200",
+      "id.resp_p": 53,
+      "proto": "udp",
+      "uid": "FDNS20",
+      "query": "c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8s9t0u1v2.data.evil.example",
+      "qtype_name": "A",
+      "rcode_name": "NOERROR"
+    },
+    {
+      "_path": "dns",
+      "ts": 1794960030.0,
+      "id.orig_h": "192.0.2.100",
+      "id.orig_p": 40030,
+      "id.resp_h": "192.0.2.200",
+      "id.resp_p": 53,
+      "proto": "udp",
+      "uid": "FDNS30",
+      "query": "d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8s9t0u1v2w3.data.evil.example",
+      "qtype_name": "A",
+      "rcode_name": "NOERROR"
+    },
+    {
+      "_path": "dns",
+      "ts": 1794960040.0,
+      "id.orig_h": "192.0.2.100",
+      "id.orig_p": 40040,
+      "id.resp_h": "192.0.2.200",
+      "id.resp_p": 53,
+      "proto": "udp",
+      "uid": "FDNS40",
+      "query": "e5f6g7h8i9j0k1l2m3n4o5p6q7r8s9t0u1v2w3x4.data.evil.example",
+      "qtype_name": "A",
+      "rcode_name": "NOERROR"
+    },
+    {
+      "_path": "dns",
+      "ts": 1794960050.0,
+      "id.orig_h": "192.0.2.100",
+      "id.orig_p": 40050,
+      "id.resp_h": "192.0.2.200",
+      "id.resp_p": 53,
+      "proto": "udp",
+      "uid": "FDNS50",
+      "query": "f6g7h8i9j0k1l2m3n4o5p6q7r8s9t0u1v2w3x4y5.data.evil.example",
+      "qtype_name": "A",
+      "rcode_name": "NOERROR"
+    }
+  ],
+  "expected": {
+    "event_type": "dns",
+    "severity_level": 0,
+    "severity_label": "unknown",
+    "rule_id": null,
+    "auth_outcome": null,
+    "mitre": [],
+    "detector": "dns_tunnel",
+    "detection_name": "Suspicious DNS labels (possible tunnelling)",
+    "detection_severity": "Medium",
+    "detection_mitre": [
+      "T1071.004"
+    ],
+    "min_detections": 1
+  }
+}

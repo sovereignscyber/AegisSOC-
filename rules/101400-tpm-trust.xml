@@ -1,0 +1,73 @@
+<!--
+  101400-101449 : TPM / trusted-computing evidence
+  Managed by wazuh-siem-hardening
+
+  Endpoint collectors write one JSON line per attestation:
+    {"event":"tpm_attest","host":"...","tpm":{"status":"ok|changed|unavailable",
+     "present":true,"ready":true,"secure_boot":true,
+     "pcr_hash":"...","baseline_hash":"..."}}
+  The collectors live in agents/tpm-attest.sh (Linux) and
+  agents/tpm-attest.ps1 (Windows).
+  NOTE: multiple top-level <group> blocks -> no XML declaration.
+-->
+
+<group name="local,tpm,trusted_computing,">
+
+  <rule id="101400" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="event">^tpm_attest$</field>
+    <description>TPM attestation record</description>
+  </rule>
+
+  <rule id="101401" level="14">
+    <if_sid>101400</if_sid>
+    <field name="tpm.status">^changed$</field>
+    <description>TPM INTEGRITY FAILURE on $(host): PCR measurements changed since the trusted baseline</description>
+    <mitre>
+      <id>T1553.004</id>
+      <id>T1014</id>
+    </mitre>
+    <group>attack_indicator,integrity,critical,</group>
+  </rule>
+
+  <rule id="101402" level="12">
+    <if_sid>101400</if_sid>
+    <field name="tpm.secure_boot">^false$</field>
+    <description>TRUST FAILURE on $(host): Secure Boot is disabled</description>
+    <mitre>
+      <id>T1542.001</id>
+      <id>T1553.004</id>
+    </mitre>
+    <group>attack_indicator,integrity,</group>
+  </rule>
+
+  <rule id="101403" level="10">
+    <if_sid>101400</if_sid>
+    <field name="tpm.present">^false$</field>
+    <description>Device $(host) reports that no TPM is present</description>
+    <group>integrity,</group>
+  </rule>
+
+  <rule id="101404" level="9">
+    <if_sid>101400</if_sid>
+    <field name="tpm.status">^unavailable$</field>
+    <description>TPM attestation unavailable on $(host) - integrity evidence missing</description>
+    <group>integrity,</group>
+  </rule>
+
+  <rule id="101405" level="6">
+    <if_sid>101400</if_sid>
+    <field name="tpm.status">^baseline_created$</field>
+    <description>TPM baseline created on $(host) - verify this was expected</description>
+    <group>integrity,audit,</group>
+  </rule>
+
+  <rule id="101406" level="13">
+    <if_sid>101400</if_sid>
+    <field name="tpm.pcr_hash" negate="yes" type="pcre2">^$</field>
+    <field name="tpm.baseline_hash" type="pcre2">^$</field>
+    <description>TPM evidence on $(host) has no baseline - trust cannot be verified</description>
+    <group>integrity,</group>
+  </rule>
+
+</group>

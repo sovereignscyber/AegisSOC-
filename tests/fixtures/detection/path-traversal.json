@@ -1,0 +1,65 @@
+{
+  "fixture": "path-traversal",
+  "description": "Wazuh rule 100402 path traversal / LFI; no Python detector exists",
+  "source_type": "application",
+  "raw_ref": {
+    "file": "fixtures/detection/path-traversal.log",
+    "inode": 1,
+    "offset": 0,
+    "length": 1
+  },
+  "raw": [
+    {
+      "schema": "aegis.alert.v3",
+      "event_id": "fx-traversal-0",
+      "timestamp": "2026-11-18T00:00:00Z",
+      "rule": {
+        "id": "100402",
+        "level": 12,
+        "description": "Path traversal / local file inclusion attempt from 203.0.113.9: /../../../../etc/passwd",
+        "mitre": {
+          "id": [
+            "T1005",
+            "T1083"
+          ]
+        },
+        "groups": [
+          "local"
+        ]
+      },
+      "agent": {
+        "name": "web-server-01",
+        "id": "003"
+      },
+      "asset": {
+        "role": "server",
+        "criticality": 8,
+        "source": {
+          "ip": "203.0.113.9"
+        },
+        "target": {
+          "ip": "192.0.2.50"
+        }
+      },
+      "data": {},
+      "full_log": ""
+    }
+  ],
+  "expected": {
+    "event_type": "alert",
+    "severity_level": 12,
+    "severity_label": "critical",
+    "rule_id": "100402",
+    "auth_outcome": null,
+    "mitre": [
+      "T1005",
+      "T1083"
+    ],
+    "detector": null,
+    "detection_name": null,
+    "detection_severity": null,
+    "detection_mitre": [],
+    "min_detections": 0,
+    "not_implemented": null
+  }
+}

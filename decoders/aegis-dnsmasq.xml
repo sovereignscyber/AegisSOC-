@@ -1,0 +1,57 @@
+<!--
+  dnsmasq decoders for the AegisSOC DNS security layer.
+  Installed as /var/ossec/etc/decoders/aegis-dnsmasq.xml
+  Flat sequence of <decoder> elements -> no XML declaration.
+
+  Example lines (log-queries + log-facility=/var/log/dnsmasq.log):
+    dnsmasq[1234]: query[A] example.com from 192.0.2.50
+    dnsmasq[1234]: config malware.example.com is 0.0.0.0
+    dnsmasq[1234]: reply example.com is 93.184.216.34
+
+  The regexes below are matched with offset="after_prematch", so they
+  must NOT repeat the prematch text.
+-->
+<decoder name="aegis-dnsmasq">
+  <program_name>dnsmasq</program_name>
+</decoder>
+
+<decoder name="aegis-dnsmasq-query">
+  <parent>aegis-dnsmasq</parent>
+  <!-- prematch consumes "query[" so the regex starts at "A] example.com ..."
+       NOTE: OS_Regex (the default decoder engine) has no escape for a
+       literal ']' - writing '\]' makes wazuh-analysisd abort with
+       "(1452): Syntax error on regex".  We therefore match the closing
+       bracket with \S* instead of escaping it:
+         (\w+)   -> query type      (A, AAAA, TXT, HTTPS ...)
+         \S*     -> the closing ']'
+         (\S+)   -> queried name
+         (\S+)   -> client IP
+       Do not remove the <prematch>: offset="after_prematch" is rejected
+       with "(2120): Invalid offset value" when there is no prematch.  -->
+  <prematch>query[</prematch>
+  <regex offset="after_prematch">(\w+)\S* (\S+) from (\S+)</regex>
+  <order>dns_query_type,dns_query,srcip</order>
+</decoder>
+
+<decoder name="aegis-dnsmasq-blocked">
+  <parent>aegis-dnsmasq</parent>
+  <prematch>config </prematch>
+  <regex offset="after_prematch">(\S+) is (\S+)</regex>
+  <order>dns_query,dns_answer</order>
+</decoder>
+
+<decoder name="aegis-dnsmasq-reply">
+  <parent>aegis-dnsmasq</parent>
+  <prematch>reply </prematch>
+  <regex offset="after_prematch">(\S+) is (\S+)</regex>
+  <order>dns_query,dns_answer</order>
+</decoder>
+
+<!-- dnsmasq "forwarded"/"cached" lines are harmless but we still capture
+     the queried name so the TI lookup can run on every resolution. -->
+<decoder name="aegis-dnsmasq-cached">
+  <parent>aegis-dnsmasq</parent>
+  <prematch>cached </prematch>
+  <regex offset="after_prematch">(\S+) is (\S+)</regex>
+  <order>dns_query,dns_answer</order>
+</decoder>

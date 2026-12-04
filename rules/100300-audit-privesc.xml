@@ -1,0 +1,252 @@
+<!--
+  100300-100399 : auditd based privilege escalation / execution monitoring
+  Anchor: any rule in the "audit" group (built-in 80700+).
+  Managed by wazuh-siem-hardening
+-->
+<group name="local,privilege_escalation,">
+
+  <!-- Credential dumping -->
+  <rule id="100300" level="14">
+    <if_group>audit</if_group>
+    <match>key="shadow_read"</match>
+    <description>auditd: /etc/shadow or /etc/gshadow read - credential dumping attempt</description>
+    <mitre>
+      <id>T1003.008</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_10.2.2,pci_dss_11.5,</group>
+  </rule>
+
+  <!-- sudo / sshd / login / cron / systemd read /etc/shadow to authenticate;
+       the audit decoder exposes the reader as audit.exe (there is no comm
+       field).  A real dump comes from another binary and still alerts. -->
+  <rule id="100395" level="0">
+    <if_sid>100300</if_sid>
+    <field name="audit.exe" type="pcre2">^/(usr/bin/sudo|usr/lib/systemd/systemd|usr/sbin/unix_chkpwd|usr/sbin/sshd|usr/bin/login|usr/libexec/accounts-daemon|usr/sbin/cron)$</field>
+    <description>auditd: authentication helper read /etc/shadow (normal)</description>
+  </rule>
+
+  <rule id="100301" level="12">
+    <if_group>audit</if_group>
+    <match>key="ssh_key_read"</match>
+    <description>auditd: private SSH key read - credential theft</description>
+    <mitre>
+      <id>T1552.004</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_10.2.2,</group>
+  </rule>
+
+  <!-- Privilege escalation -->
+  <rule id="100302" level="10">
+    <if_group>audit</if_group>
+    <match>key="priv_esc"</match>
+    <description>auditd: privilege escalation event (setuid/exec as root)</description>
+    <mitre>
+      <id>T1548</id>
+      <id>T1068</id>
+    </mitre>
+    <group>pci_dss_10.2.5,</group>
+  </rule>
+
+  <!-- sshd/cron call setuid()/setgid() when they start a user session.  That
+       is how a daemon drops privileges, not an escalation; without this it
+       fired on every SSH login.  Interactive sudo still alerts. -->
+  <rule id="100399" level="0">
+    <if_sid>100302</if_sid>
+    <field name="audit.exe" type="pcre2">^/(usr/bin/sudo|usr/sbin/sshd|usr/sbin/cron|usr/lib/systemd/systemd|usr/bin/dbus-daemon|usr/lib/polkit-1/polkitd)$</field>
+    <description>auditd: daemon privilege drop while starting a session</description>
+  </rule>
+
+  <rule id="100303" level="12">
+    <if_group>audit</if_group>
+    <match>key="identity"</match>
+    <description>auditd: identity database write (/etc/passwd, /etc/shadow, groups)</description>
+    <mitre>
+      <id>T1136</id>
+      <id>T1098</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_10.2.5,</group>
+  </rule>
+
+  <rule id="100304" level="13">
+    <if_group>audit</if_group>
+    <match>key="modules"</match>
+    <description>auditd: kernel module loaded/unloaded - possible rootkit</description>
+    <mitre>
+      <id>T1547.006</id>
+      <id>T1014</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_11.5,</group>
+  </rule>
+
+  <rule id="100305" level="14">
+    <if_group>audit</if_group>
+    <match>key="ptrace"</match>
+    <description>auditd: ptrace/process memory access - possible process injection</description>
+    <mitre>
+      <id>T1055.008</id>
+      <id>T1622</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_11.5,</group>
+  </rule>
+
+  <!-- Anti-forensics-->
+  <rule id="100306" level="15">
+    <if_group>audit</if_group>
+    <match>key="audit_tools"</match>
+    <description>auditd: audit tooling executed (auditctl/auditd) - possible log tampering</description>
+    <mitre>
+      <id>T1562.002</id>
+      <id>T1070</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_10.5.5,</group>
+  </rule>
+
+  <rule id="100307" level="14">
+    <if_group>audit</if_group>
+    <match>key="audit_config"</match>
+    <description>auditd: audit configuration modified - logging may be disabled</description>
+    <mitre>
+      <id>T1562.002</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_10.5.5,</group>
+  </rule>
+
+  <!-- Execution / tooling -->
+  <rule id="100308" level="12">
+    <if_group>audit</if_group>
+    <match>key="download"</match>
+    <description>auditd: file download tool executed (curl/wget) - possible payload retrieval</description>
+    <mitre>
+      <id>T1105</id>
+    </mitre>
+    <group>pci_dss_11.5,</group>
+  </rule>
+
+  <rule id="100309" level="11">
+    <if_group>audit</if_group>
+    <match>key="recon"</match>
+    <description>auditd: reconnaissance tool executed (nmap/nc/socat/tcpdump)</description>
+    <mitre>
+      <id>T1046</id>
+      <id>T1059</id>
+    </mitre>
+    <group>pci_dss_11.4,</group>
+  </rule>
+
+  <rule id="100310" level="12">
+    <if_group>audit</if_group>
+    <match>key="persistence"</match>
+    <description>auditd: persistence location modified (rc.local / profile / init.d)</description>
+    <mitre>
+      <id>T1037</id>
+      <id>T1546.004</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_10.5.5,</group>
+  </rule>
+
+  <rule id="100311" level="12">
+    <if_group>audit</if_group>
+    <match>key="firewall"</match>
+    <description>auditd: firewall configuration or tooling touched</description>
+    <mitre>
+      <id>T1562.004</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_1.1,</group>
+  </rule>
+
+  <rule id="100312" level="12">
+    <if_group>audit</if_group>
+    <match>key="systemd"</match>
+    <description>auditd: systemd unit written - possible service persistence</description>
+    <mitre>
+      <id>T1543.002</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_10.5.5,</group>
+  </rule>
+
+  <rule id="100313" level="11">
+    <if_group>audit</if_group>
+    <match>key="perm_mod"</match>
+    <description>auditd: permissions/ownership changed on a monitored path</description>
+    <mitre>
+      <id>T1222.002</id>
+    </mitre>
+    <group>pci_dss_10.5.5,</group>
+  </rule>
+
+  <!-- System daemons (PAM, cron, dpkg, wazuh itself) run with auid unset.
+       Their shadow reads / chmods at boot tripped the three rules above and
+       the 5-in-5-min attack-wave correlation fired on every boot.  Only the
+       unset session is suppressed; an interactive login (auid=1000) or the
+       root console (auid=0) still alerts.
+       NOTE: Wazuh only resolves <if_sid> for rules defined ABOVE this one, so
+       this block must stay below 100300, 100302 and 100313. -->
+  <rule id="100398" level="0">
+    <if_sid>100300,100302,100313</if_sid>
+    <match>auid=4294967295</match>
+    <description>auditd: unset-session (system daemon) activity - not an interactive actor</description>
+  </rule>
+
+  <rule id="100314" level="10">
+    <if_group>audit</if_group>
+    <match>key="network_modifications"</match>
+    <description>auditd: network configuration changed (hosts/resolv/netplan/hostname)</description>
+    <mitre>
+      <id>T1562.004</id>
+    </mitre>
+    <group>pci_dss_10.5.5,</group>
+  </rule>
+
+  <!-- Reverse shell indicators in the command line -->
+  <rule id="100315" level="15">
+    <if_group>audit</if_group>
+    <regex type="pcre2">(bash -i|sh -i|/dev/tcp/|nc -e|ncat -e|socat .*exec|python[0-9.]* -c .*socket|perl -e .*socket)</regex>
+    <description>REVERSE SHELL indicator in executed command line</description>
+    <mitre>
+      <id>T1059.004</id>
+      <id>T1071</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_11.5,</group>
+  </rule>
+
+  <rule id="100316" level="13">
+    <if_group>audit</if_group>
+    <regex type="pcre2">(base64 -d.*\|\s*(ba)?sh|echo .*\|.*base64 -d|chmod \+s|chmod 4[0-7]{3} )</regex>
+    <description>Suspicious encoded execution or setuid bit assignment</description>
+    <mitre>
+      <id>T1027</id>
+      <id>T1548.001</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_11.5,</group>
+  </rule>
+
+  <rule id="100317" level="13">
+    <if_group>audit</if_group>
+    <match>key="boot"</match>
+    <description>auditd: boot loader / initramfs modified</description>
+    <mitre>
+      <id>T1542.003</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_11.5,</group>
+  </rule>
+
+  <rule id="100318" level="13">
+    <if_group>audit</if_group>
+    <match>key="key_read"</match>
+    <description>auditd: TLS/private key material accessed</description>
+    <mitre>
+      <id>T1552.004</id>
+    </mitre>
+    <group>pci_dss_10.2.2,</group>
+  </rule>
+
+  <!-- The manager's own FIM walks /etc/ssl/private every scan. That is the
+       integrity check doing its job, not exfiltration; another reader of the
+       same key still alerts. -->
+  <rule id="100396" level="0">
+    <if_sid>100318</if_sid>
+    <field name="audit.exe" type="pcre2">^/var/ossec/bin/wazuh-</field>
+    <description>auditd: Wazuh FIM read key material (normal)</description>
+  </rule>
+
+</group>

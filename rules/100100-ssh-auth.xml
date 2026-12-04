@@ -1,0 +1,95 @@
+<!--
+  100100-100199 : Authentication / brute force / account abuse
+  Managed by wazuh-siem-hardening
+-->
+<group name="local,authentication,">
+
+  <!-- Broad authentication failure burst (sshd, pam, web auth, vpn...) -->
+  <rule id="100100" level="10" frequency="6" timeframe="120" ignore="180">
+    <!-- sshd only: if_matched_group does not fire under wazuh-logtest, so the
+         tested path is the sid.  100101 keeps the broad group coverage. -->
+    <if_matched_sid>5760</if_matched_sid>
+    <same_source_ip />
+    <description>Multiple authentication failures ($(frequency) in $(timeframe)s) from $(srcip) - brute force in progress</description>
+    <mitre>
+      <id>T1110</id>
+      <id>T1078</id>
+    </mitre>
+    <group>brute_force,attack_indicator,pci_dss_10.2.4,pci_dss_10.2.5,pci_dss_11.4,gdpr_IV_35.7.d,nist_800_53_AC.7,</group>
+  </rule>
+
+  <!-- Sustained brute force: much higher severity -->
+  <rule id="100101" level="14" frequency="20" timeframe="300" ignore="300">
+    <if_matched_group>authentication_failed</if_matched_group>
+    <same_source_ip />
+    <description>SUSTAINED brute force attack from $(srcip) - 20+ failures in 5 minutes</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>brute_force,attack_indicator,pci_dss_10.2.4,pci_dss_10.2.5,gdpr_IV_35.7.d,</group>
+  </rule>
+
+  <!-- Successful login right after failures => probable compromise -->
+  <rule id="100102" level="14" timeframe="600">
+    <if_matched_group>authentication_failed</if_matched_group>
+    <if_group>authentication_success</if_group>
+    <same_source_ip />
+    <description>POSSIBLE COMPROMISE: successful login from $(srcip) after authentication failures</description>
+    <mitre>
+      <id>T1078</id>
+      <id>T1110</id>
+    </mitre>
+    <group>attack_indicator,pci_dss_10.2.5,pci_dss_11.4,gdpr_IV_35.7.d,</group>
+  </rule>
+
+  <!-- Root login over the network -->
+  <rule id="100103" level="9">
+    <if_sid>5715</if_sid>
+    <user>^root$</user>
+    <description>Successful direct login as root from $(srcip)</description>
+    <mitre>
+      <id>T1078.003</id>
+    </mitre>
+    <group>pci_dss_10.2.2,pci_dss_10.2.5,</group>
+  </rule>
+
+  <!-- Login from a brand-new / unknown account -->
+  <rule id="100104" level="8">
+    <if_group>authentication_success</if_group>
+    <srcip negate="yes">127.0.0.1</srcip>
+    <description>Remote authentication success for user $(dstuser) from $(srcip)</description>
+    <group>pci_dss_10.2.5,</group>
+  </rule>
+
+  <!-- User enumeration: many different invalid users from one source -->
+  <rule id="100105" level="9" frequency="8" timeframe="180">
+    <if_matched_group>authentication_failed</if_matched_group>
+    <same_source_ip />
+    <description>Possible user enumeration from $(srcip) - repeated invalid usernames</description>
+    <mitre>
+      <id>T1087</id>
+      <id>T1110.001</id>
+    </mitre>
+    <group>brute_force,pci_dss_10.2.4,</group>
+  </rule>
+
+  <!-- Login outside the usual window (server time) - low noise, high signal.
+       Machine accounts ($) and events with no user (Kerberos service tickets)
+       are services talking to themselves, not a human logging in late. -->
+  <rule id="100106" level="7">
+    <if_group>authentication_success</if_group>
+    <time>22:00 - 05:59</time>
+    <user negate="yes" type="pcre2">(^$|\$$)</user>
+    <description>Out-of-hours authentication success for $(dstuser) from $(srcip)</description>
+    <group>pci_dss_10.2.5,</group>
+  </rule>
+
+  <!-- Authorization granted to an unknown / unexpected group -->
+  <rule id="100107" level="8">
+    <if_sid>5715</if_sid>
+    <match>uid=0</match>
+    <description>Authentication succeeded directly with uid=0 (root) from $(srcip)</description>
+    <group>pci_dss_10.2.5,</group>
+  </rule>
+
+</group>

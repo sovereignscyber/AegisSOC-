@@ -1,0 +1,74 @@
+# Secrets and local configuration — never commit these
+.env
+.env.*
+*.env
+!*.env.example
+!examples/aegis.env.example
+conf/vars.env
+dashboard_v2/credentials.json
+**/credentials.json
+!examples/credentials.json.example
+
+# Keys, certificates, and authentication material
+*.pem
+*.key
+*.crt
+*.cer
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa*
+id_ed25519*
+*.kdbx
+
+# Runtime data, stores, and logs
+triage-data/
+logs/
+evidence/
+backups/
+FINAL_DELIVERY/
+*.log
+*.jsonl
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.offset
+*.lock
+.pid
+
+# Keep intentional test fixtures that use log-like names
+!tests/fixtures/**/*.log
+!tests/fixtures/**/*.jsonl
+
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.benchmarks/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Editor and OS noise
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local screenshots / captures produced by tests or demos
+**/screenshots/
+**/*.screenshot.png

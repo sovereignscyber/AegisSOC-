@@ -1,0 +1,358 @@
+<!--
+  101200-101299 : Persistence, malware and defence evasion
+  Managed by wazuh-siem-hardening
+
+  Linux rules consume FIM events (group "syscheck").
+  Windows rules consume Security / System / Defender / Sysmon
+  channels configured in conf/agent-windows.conf.
+  NOTE: multiple top-level <group> blocks -> no XML declaration.
+-->
+
+<group name="local,persistence,linux,">
+
+  <rule id="101200" level="10">
+    <if_group>syscheck</if_group>
+    <field name="file" type="pcre2">^/etc/(crontab|cron\.(d|daily|hourly|weekly|monthly)/)|^/var/spool/cron/</field>
+    <description>CRON PERSISTENCE: $(file) was modified on $(agent.name)</description>
+    <mitre>
+      <id>T1053.003</id>
+    </mitre>
+    <group>attack_indicator,persistence,pci_dss_10.5.5,</group>
+  </rule>
+
+  <rule id="101201" level="10">
+    <if_group>syscheck</if_group>
+    <field name="file" type="pcre2">^/(etc|lib|usr/lib)/systemd/(system|user)/|^/etc/systemd/</field>
+    <description>SYSTEMD PERSISTENCE: unit file $(file) was modified on $(agent.name)</description>
+    <mitre>
+      <id>T1543.002</id>
+    </mitre>
+    <group>attack_indicator,persistence,</group>
+  </rule>
+
+  <rule id="101202" level="10">
+    <if_group>syscheck</if_group>
+    <field name="file" type="pcre2">^/etc/(init\.d/|rc\.local$|rc[0-9]?\.d/)</field>
+    <description>BOOT PERSISTENCE: $(file) was modified on $(agent.name)</description>
+    <mitre>
+      <id>T1037</id>
+    </mitre>
+    <group>attack_indicator,persistence,</group>
+  </rule>
+
+  <rule id="101203" level="12">
+    <if_group>syscheck</if_group>
+    <field name="file" type="pcre2">/\.ssh/(authorized_keys|authorized_keys2)$|/\.ssh/rc$</field>
+    <description>SSH BACKDOOR: authorized_keys changed on $(agent.name) ($(file))</description>
+    <mitre>
+      <id>T1098.004</id>
+      <id>T1078.004</id>
+    </mitre>
+    <group>attack_indicator,persistence,critical,</group>
+  </rule>
+
+  <rule id="101204" level="15">
+    <if_group>syscheck</if_group>
+    <field name="file" type="pcre2">^/etc/ld\.so\.preload$</field>
+    <description>ROOTKIT: /etc/ld.so.preload was modified on $(agent.name)</description>
+    <mitre>
+      <id>T1574.006</id>
+      <id>T1014</id>
+    </mitre>
+    <group>attack_indicator,rootkit,critical,</group>
+  </rule>
+
+  <rule id="101205" level="12">
+    <if_group>syscheck</if_group>
+    <field name="file" type="pcre2">^/etc/pam\.d/|^/etc/pam\.conf$|^/etc/security/</field>
+    <description>AUTHENTICATION TAMPER: PAM configuration $(file) changed on $(agent.name)</description>
+    <mitre>
+      <id>T1556.003</id>
+      <id>T1098</id>
+    </mitre>
+    <group>attack_indicator,defense_evasion,</group>
+  </rule>
+
+  <rule id="101206" level="12">
+    <if_group>syscheck</if_group>
+    <field name="file" type="pcre2">^/etc/sudoers(\.d/.*)?$</field>
+    <description>PRIVILEGE ESCALATION: sudoers changed on $(agent.name) ($(file))</description>
+    <mitre>
+      <id>T1548.003</id>
+      <id>T1098</id>
+    </mitre>
+    <group>attack_indicator,privilege_escalation,</group>
+  </rule>
+
+  <rule id="101207" level="11">
+    <if_group>syscheck</if_group>
+    <field name="file" type="pcre2">^/etc/(passwd|shadow|group|gshadow|master\.passwd|tcb)$</field>
+    <description>ACCOUNT DATABASE TAMPER: $(file) changed on $(agent.name)</description>
+    <mitre>
+      <id>T1136</id>
+      <id>T1098</id>
+    </mitre>
+    <group>attack_indicator,persistence,</group>
+  </rule>
+
+  <rule id="101208" level="9">
+    <if_group>syscheck</if_group>
+    <field name="file" type="pcre2">^/etc/ssh/sshd_config$|^/etc/ssh/ssh_config$</field>
+    <description>SSH configuration changed on $(agent.name) ($(file))</description>
+    <mitre>
+      <id>T1098</id>
+      <id>T1562.001</id>
+    </mitre>
+    <group>policy,defense_evasion,</group>
+  </rule>
+
+  <rule id="101209" level="13">
+    <if_group>syscheck</if_group>
+    <field name="file" type="pcre2">^/etc/audit/(audit\.rules|rules\.d/)|^/etc/auditd\.conf$</field>
+    <description>DEFENCE EVASION: audit rules changed on $(agent.name) ($(file))</description>
+    <mitre>
+      <id>T1562.001</id>
+      <id>T1070</id>
+    </mitre>
+    <group>attack_indicator,defense_evasion,</group>
+  </rule>
+
+  <rule id="101210" level="13">
+    <if_group>syscheck</if_group>
+    <field name="file" type="pcre2">^/etc/(nftables\.conf|iptables/|ufw/)|^/etc/firewalld/</field>
+    <description>FIREWALL TAMPER: ruleset $(file) changed on $(agent.name)</description>
+    <mitre>
+      <id>T1562.004</id>
+    </mitre>
+    <group>attack_indicator,defense_evasion,</group>
+  </rule>
+
+  <rule id="101211" level="8">
+    <if_group>syscheck</if_group>
+    <field name="file" type="pcre2">^/etc/(hosts|resolv\.conf|nsswitch\.conf)$</field>
+    <description>Name resolution changed on $(agent.name) ($(file)) - possible traffic redirection</description>
+    <mitre>
+      <id>T1565</id>
+      <id>T1098</id>
+    </mitre>
+    <group>attack_indicator,defense_evasion,</group>
+  </rule>
+
+  <rule id="101212" level="12">
+    <if_group>syscheck</if_group>
+    <field name="file" type="pcre2">(?i)^/var/www/.*\.(php|phtml|jsp|jspx|aspx|asp|cgi|pl|py|sh)$|^/srv/www/.*\.(php|jsp|aspx|cgi)$</field>
+    <description>WEBSHELL: new/modified executable web file $(file) on $(agent.name)</description>
+    <mitre>
+      <id>T1505.003</id>
+      <id>T1105</id>
+    </mitre>
+    <group>attack_indicator,persistence,web,</group>
+  </rule>
+
+  <rule id="101213" level="10">
+    <if_group>syscheck</if_group>
+    <field name="file" type="pcre2">^/etc/modprobe\.d/|^/etc/modules$|^/etc/modules-load\.d/</field>
+    <description>KERNEL MODULE configuration changed on $(agent.name) ($(file))</description>
+    <mitre>
+      <id>T1547.006</id>
+      <id>T1014</id>
+    </mitre>
+    <group>attack_indicator,persistence,</group>
+  </rule>
+
+</group>
+
+<!-- no 'windows' wrapper label: every rule below anchors on if_group
+     windows, and wrapper membership would make all 13 of them each
+     other's parents -> analysisd -t recurses forever. -->
+<group name="local,persistence,endpoint,">
+
+  <rule id="101214" level="11">
+    <if_group>syscheck</if_group>
+    <field name="registry_key_name" type="pcre2">(?i)\\CurrentVersion\\Run(Once|OnceEx|Services|ServicesOnce)?$</field>
+    <description>REGISTRY PERSISTENCE: Run key $(registry_key_name) changed on $(agent.name)</description>
+    <mitre>
+      <id>T1547.001</id>
+    </mitre>
+    <group>attack_indicator,persistence,</group>
+  </rule>
+
+  <rule id="101215" level="10">
+    <if_group>syscheck</if_group>
+    <field name="registry_key_name" type="pcre2">(?i)\\System\\CurrentControlSet\\Services\\</field>
+    <description>REGISTRY PERSISTENCE: service key $(registry_key_name) changed on $(agent.name)</description>
+    <mitre>
+      <id>T1543.003</id>
+      <id>T1112</id>
+    </mitre>
+    <group>attack_indicator,persistence,</group>
+  </rule>
+
+  <rule id="101216" level="11">
+    <if_group>syscheck</if_group>
+    <field name="registry_key_name" type="pcre2">(?i)(Winlogon|AppInit_DLLs|Image File Execution Options)</field>
+    <description>REGISTRY PERSISTENCE / HIJACK: $(registry_key_name) changed on $(agent.name)</description>
+    <mitre>
+      <id>T1546.012</id>
+      <id>T1547.001</id>
+    </mitre>
+    <group>attack_indicator,persistence,privilege_escalation,</group>
+  </rule>
+
+  <rule id="101218" level="10">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^7045$</field>
+    <description>NEW WINDOWS SERVICE installed: $(win.eventdata.serviceName) -> $(win.eventdata.imagePath)</description>
+    <mitre>
+      <id>T1543.003</id>
+    </mitre>
+    <group>attack_indicator,persistence,</group>
+  </rule>
+
+  <rule id="101219" level="9">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^4698$</field>
+    <description>SCHEDULED TASK created by $(win.eventdata.subjectUserName): $(win.eventdata.taskName)</description>
+    <mitre>
+      <id>T1053.005</id>
+    </mitre>
+    <group>attack_indicator,persistence,</group>
+  </rule>
+
+</group>
+
+<group name="local,malware,">
+
+  <rule id="101220" level="13">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID" type="pcre2">^(1116|1117)$</field>
+    <description>WINDOWS DEFENDER detected malware: $(win.eventdata.threatName)</description>
+    <mitre>
+      <id>T1204</id>
+      <id>T1105</id>
+    </mitre>
+    <group>attack_indicator,malware,pci_dss_5.1,</group>
+  </rule>
+
+  <rule id="101221" level="12">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^5001$</field>
+    <description>DEFENCE EVASION: Windows Defender real-time protection was disabled</description>
+    <mitre>
+      <id>T1562.001</id>
+      <id>T1685</id>
+    </mitre>
+    <group>attack_indicator,defense_evasion,</group>
+  </rule>
+
+  <rule id="101222" level="9">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^5007$</field>
+    <description>Windows Defender configuration changed</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+    <group>policy,defense_evasion,</group>
+  </rule>
+
+</group>
+
+<group name="local,sysmon,execution,">
+
+  <rule id="101223" level="12">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^1$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(-enc(odedcommand)?\s|FromBase64String|\[Convert\]::|IEX\s|Invoke-Expression|DownloadString|Invoke-WebRequest|Net\.WebClient|bitsadmin\s+/transfer)</field>
+    <description>SUSPICIOUS POWERSHELL on $(agent.name): $(win.eventdata.commandLine)</description>
+    <mitre>
+      <id>T1059.001</id>
+      <id>T1027</id>
+      <id>T1105</id>
+    </mitre>
+    <group>attack_indicator,execution,powershell,</group>
+  </rule>
+
+  <rule id="101224" level="12">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^1$</field>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)(winword|excel|powerpnt|outlook|onenote|wordpad)\.exe$</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)(cmd|powershell|pwsh|wscript|cscript|mshta|rundll32|regsvr32|curl|certutil|bitsadmin)\.exe$</field>
+    <description>OFFICE SPAWNED SHELL on $(agent.name): $(win.eventdata.parentImage) -> $(win.eventdata.image)</description>
+    <mitre>
+      <id>T1566.001</id>
+      <id>T1204.002</id>
+    </mitre>
+    <group>attack_indicator,execution,phishing,</group>
+  </rule>
+
+  <rule id="101225" level="14">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^10$</field>
+    <field name="win.eventdata.targetImage" type="pcre2">(?i)lsass\.exe$</field>
+    <description>CREDENTIAL DUMP: $(win.eventdata.sourceImage) accessed LSASS memory on $(agent.name)</description>
+    <mitre>
+      <id>T1003.001</id>
+    </mitre>
+    <group>attack_indicator,credential_access,critical,</group>
+  </rule>
+
+  <rule id="101226" level="14">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^22$</field>
+    <list field="win.eventdata.queryName" lookup="match_key">etc/lists/malicious-domain</list>
+    <description>SYSMON DNS: $(win.eventdata.image) queried malicious domain $(win.eventdata.queryName)</description>
+    <mitre>
+      <id>T1071.004</id>
+      <id>T1568</id>
+    </mitre>
+    <group>attack_indicator,ti_hit,dns,</group>
+  </rule>
+
+  <rule id="101227" level="14">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^3$</field>
+    <list field="win.eventdata.destinationIp" lookup="address_match_key">etc/lists/malicious-ip</list>
+    <description>SYSMON NETWORK: $(win.eventdata.image) connected to malicious IP $(win.eventdata.destinationIp)</description>
+    <mitre>
+      <id>T1071</id>
+      <id>T1105</id>
+    </mitre>
+    <group>attack_indicator,ti_hit,c2,</group>
+  </rule>
+
+  <rule id="101228" level="10">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^1$</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(Temp|AppData\\Local\\Temp|Downloads|Public)\\.*\.(exe|dll|scr|bat|cmd|ps1|vbs|js)$</field>
+    <description>Execution from a user-writable path on $(agent.name): $(win.eventdata.image)</description>
+    <mitre>
+      <id>T1204.002</id>
+      <id>T1059</id>
+    </mitre>
+    <group>attack_indicator,execution,malware,</group>
+  </rule>
+
+  <rule id="101229" level="11">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^1$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(certutil(\.exe)?\s+.*-urlcache|bitsadmin\s+/transfer|mshta\s+https?:|regsvr32\s+.*\/s\s+.*\/u|rundll32\s+.*javascript:|wmic\s+process\s+call\s+create)</field>
+    <description>LOLBIN download/execution on $(agent.name): $(win.eventdata.commandLine)</description>
+    <mitre>
+      <id>T1105</id>
+      <id>T1218.005</id>
+      <id>T1218.010</id>
+    </mitre>
+    <group>attack_indicator,execution,defense_evasion,</group>
+  </rule>
+
+  <rule id="101230" level="11">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID" type="pcre2">^(19|20|21)$</field>
+    <description>WMI EVENT SUBSCRIPTION (possible persistence) on $(agent.name)</description>
+    <mitre>
+      <id>T1546.003</id>
+    </mitre>
+    <group>attack_indicator,persistence,</group>
+  </rule>
+
+</group>

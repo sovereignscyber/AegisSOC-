@@ -1,0 +1,22 @@
+{
+  "playbook_id": "ssh-brute-triage",
+  "version": "1.0.0",
+  "description": "Example: triage an SSH brute-force finding and propose a temporary block.",
+  "match": {
+    "detection_names": ["ssh_bruteforce"],
+    "severity_min": "high"
+  },
+  "steps": [
+    {
+      "action": "notify_analyst",
+      "target": "{dst_ip}",
+      "params": {"channel": "soc"}
+    },
+    {
+      "action": "block_ip_host",
+      "target": "{src_ip}",
+      "params": {"ttl_s": 3600}
+    }
+  ],
+  "ttl_s": 600
+}
