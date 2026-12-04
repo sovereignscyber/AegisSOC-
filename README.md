@@ -7,6 +7,23 @@
 > 🚀 **(https://sovereignscyber.github.io/AegisSOC-/AegisSOC-Demo-Compressed.mp4)**
 
 
+---
+
+## 🗺️ AegisSOC Cybersecurity Roadmap
+
+Our project roadmap illustrates the development journey, core security components, implementation phases, and the overall architecture of AegisSOC.
+
+<p align="center">
+  <img
+    src="docs/AegisSOC%20Cybersecurity%20Roadmap%20Infographic.png"
+    alt="AegisSOC Cybersecurity Roadmap Infographic"
+    width="100%"
+  />
+</p>
+
+---
+
+
 # AegisSOC — Public Edition
 
 A source-only, documentation-first edition of a Wazuh-based Security Operations
