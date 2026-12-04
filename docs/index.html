@@ -4,65 +4,517 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AegisSOC - Demo</title>
+<meta name="theme-color" content="#050b18">
+<meta name="description" content="AegisSOC - AI-Assisted Security Operations Center | DEPI Cybersecurity Incident Response">
+<title>AegisSOC | Intelligent Security Operations</title>
+
 <style>
+:root {
+  --bg:#050b18;
+  --panel:#0b1730;
+  --panel2:#102342;
+  --blue:#087bff;
+  --cyan:#35d9ff;
+  --text:#f2f7ff;
+  --muted:#9bb0cc;
+  --border:rgba(83,165,255,.2);
+}
+* {box-sizing:border-box;margin:0;padding:0}
+html {scroll-behavior:smooth}
 body {
-    margin: 0;
-    background: #07111f;
-    color: #eaf4ff;
-    font-family: Arial, sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Inter,"Segoe UI",Arial,sans-serif;
+  line-height:1.7;
 }
-header {
-    text-align: center;
-    padding: 45px 15px;
-    background: #102e50;
+a {color:inherit;text-decoration:none}
+.container {width:min(1180px,92%);margin:auto}
+nav {
+  position:sticky;top:0;z-index:100;
+  background:rgba(5,11,24,.92);
+  backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--border);
 }
-h1, h2 { color: #38bdf8; }
-main {
-    max-width: 1000px;
-    margin: 40px auto;
-    padding: 20px;
+.nav-inner {
+  height:76px;display:flex;
+  justify-content:space-between;align-items:center;
 }
-video {
-    width: 100%;
-    border-radius: 12px;
-    background: black;
+.logo {font-size:25px;font-weight:900;letter-spacing:-1px}
+.logo span {color:var(--cyan)}
+.nav-links {display:flex;gap:24px;align-items:center}
+.nav-links a {font-size:13px;color:var(--muted)}
+.nav-links a:hover {color:var(--cyan)}
+.nav-btn,.btn {
+  display:inline-flex;align-items:center;justify-content:center;
+  padding:11px 19px;border-radius:8px;
+  background:linear-gradient(110deg,#087bff,#12c7ec);
+  color:white;font-weight:700;font-size:14px;
+  border:1px solid transparent;
+  transition:.25s;
 }
-p {
-    color: #b8cce0;
-    line-height: 1.8;
+.btn:hover,.nav-btn:hover {
+  transform:translateY(-3px);
+  box-shadow:0 8px 30px #087bff50;
 }
-a {
-    color: #38bdf8;
+.hero {
+  min-height:620px;display:flex;align-items:center;
+  position:relative;overflow:hidden;
+  background:
+    radial-gradient(ellipse at 85% 30%,#064c9670,transparent 40%),
+    radial-gradient(ellipse at 10% 80%,#0754a540,transparent 40%),
+    linear-gradient(135deg,#07142b,#050b18 70%);
+  border-bottom:1px solid var(--border);
+}
+.hero:before {
+  content:"";position:absolute;inset:0;
+  background-image:linear-gradient(#1c73b010 1px,transparent 1px),
+  linear-gradient(90deg,#1c73b010 1px,transparent 1px);
+  background-size:45px 45px;
+  mask-image:linear-gradient(to bottom,black,transparent);
+}
+.hero-content {position:relative;padding:100px 0;max-width:800px}
+.eyebrow {
+  display:inline-block;color:var(--cyan);
+  border:1px solid #35d9ff55;
+  background:#35d9ff10;
+  padding:7px 13px;border-radius:30px;
+  font-size:12px;font-weight:800;letter-spacing:1.5px;
+}
+.hero h1 {
+  font-size:clamp(48px,8vw,88px);
+  line-height:1.05;margin:25px 0;
+  letter-spacing:-4px;
+}
+.hero h1 span {
+  background:linear-gradient(90deg,#168aff,#48e5ff);
+  -webkit-background-clip:text;color:transparent;
+}
+.hero p {font-size:18px;color:var(--muted);max-width:670px}
+.hero-actions {display:flex;gap:14px;flex-wrap:wrap;margin-top:32px}
+.btn-outline {
+  border:1px solid var(--border);
+  padding:11px 20px;border-radius:8px;
+  color:white;font-size:14px;
+}
+.track {
+  margin-top:32px;color:#b7c9df;font-size:13px;
+}
+.track strong {color:white}
+section {padding:95px 0}
+.section-label {
+  color:var(--cyan);font-size:12px;
+  font-weight:800;letter-spacing:2px;
+  text-transform:uppercase;
+}
+.section-title {
+  font-size:clamp(30px,5vw,45px);
+  line-height:1.2;margin:12px 0 16px;
+}
+.section-desc {color:var(--muted);max-width:720px}
+.section-head {margin-bottom:40px}
+.grid {display:grid;gap:20px}
+.grid-3 {grid-template-columns:repeat(3,1fr)}
+.card {
+  padding:27px;border-radius:15px;
+  background:linear-gradient(145deg,#102343,#09162d);
+  border:1px solid var(--border);
+  transition:.3s;
+}
+.card:hover {
+  transform:translateY(-6px);
+  border-color:#35d9ff80;
+  box-shadow:0 15px 40px #001d3c70;
+}
+.card-icon {font-size:30px;margin-bottom:16px}
+.card h3 {font-size:19px;margin-bottom:10px}
+.card p,.card li {font-size:14px;color:var(--muted)}
+.problem {border-top:3px solid #ff704b}
+.solution {border-top:3px solid #36d98a}
+.features {border-top:3px solid #258bff}
+.architecture {
+  background:linear-gradient(180deg,#08162d,#050b18);
+  border-top:1px solid var(--border);
+  border-bottom:1px solid var(--border);
+}
+.arch-flow {
+  display:flex;align-items:center;
+  justify-content:center;gap:12px;
+  flex-wrap:wrap;margin-top:30px;
+}
+.arch-node {
+  min-width:135px;text-align:center;
+  background:#10294b;border:1px solid #2376c8;
+  border-radius:12px;padding:20px 13px;
+}
+.arch-node strong {display:block;font-size:14px}
+.arch-node small {color:var(--muted);font-size:11px}
+.arrow {font-size:24px;color:var(--cyan)}
+.siem {
+  margin:30px auto;padding:25px;
+  max-width:620px;text-align:center;
+  border:1px solid var(--cyan);
+  border-radius:14px;
+  background:linear-gradient(100deg,#0750a6,#087dce);
+  box-shadow:0 0 35px #087bff35;
+}
+.siem h3 {font-size:24px}
+.arch-output {
+  display:grid;grid-template-columns:repeat(4,1fr);
+  gap:13px;margin-top:20px;
+}
+.output {
+  text-align:center;padding:18px 8px;
+  background:#0d203d;border:1px solid var(--border);
+  border-radius:10px;font-size:13px;
+}
+.output span {display:block;color:var(--cyan);font-size:23px}
+.stack-item {
+  display:flex;align-items:center;gap:13px;
+  padding:17px;background:#0d1e39;
+  border:1px solid var(--border);border-radius:10px;
+}
+.stack-icon {font-size:25px}
+.stack-item strong {font-size:14px}
+.stack-item small {display:block;color:var(--muted)}
+.timeline {
+  display:grid;grid-template-columns:repeat(5,1fr);
+  gap:12px;margin-top:35px;
+}
+.step {
+  padding:22px 12px;text-align:center;
+  border-top:2px solid var(--blue);
+  background:#0b1930;border-radius:10px;
+}
+.step span {font-size:26px}
+.step h3 {font-size:15px;margin-top:10px}
+.step p {font-size:12px;color:var(--muted)}
+.outcomes {
+  margin-top:35px;display:flex;
+  flex-wrap:wrap;gap:12px;
+}
+.outcome {
+  padding:12px 18px;border-radius:8px;
+  background:#102c32;border:1px solid #28c88a55;
+  font-size:13px;color:#9ff5c9;
+}
+.roadmap-wrap {
+  padding:12px;background:#0b1730;
+  border:1px solid var(--border);border-radius:15px;
+}
+.roadmap-wrap img {
+  width:100%;height:auto;display:block;border-radius:9px;
+}
+.video-section {
+  background:radial-gradient(ellipse at 50% 0%,#07509b50,transparent 60%);
+}
+.video-box {
+  padding:12px;background:#0d1c34;
+  border:1px solid #238bd6;border-radius:16px;
+  box-shadow:0 20px 70px #0008;
+}
+video {width:100%;display:block;border-radius:10px}
+.video-meta {
+  display:flex;justify-content:space-between;
+  flex-wrap:wrap;gap:15px;margin-top:20px;
+}
+footer {
+  padding:45px 0;text-align:center;
+  border-top:1px solid var(--border);
+  color:var(--muted);font-size:13px;
+}
+footer strong {color:var(--cyan)}
+@media(max-width:850px) {
+  .nav-links {gap:10px}
+  .nav-links a:not(.nav-btn) {display:none}
+  .grid-3 {grid-template-columns:1fr 1fr}
+  .timeline {grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:550px) {
+  section {padding:65px 0}
+  .grid-3 {grid-template-columns:1fr}
+  .hero {min-height:540px}
+  .hero h1 {letter-spacing:-2px}
+  .arch-output {grid-template-columns:1fr 1fr}
+  .arch-flow {gap:7px}
+  .arch-node {min-width:110px;padding:14px 7px}
+  .arrow {font-size:18px}
+  .timeline {grid-template-columns:1fr}
+  .nav-inner {height:65px}
 }
 </style>
 </head>
+
 <body>
 
-<header>
-    <h1>AEGISSOC</h1>
-    <p>AI-Assisted Security Operations Center</p>
-    <p>Smarter Monitoring. Stronger Defense.</p>
+<nav>
+ <div class="container nav-inner">
+  <a href="#" class="logo">AEGIS<span>SOC</span></a>
+  <div class="nav-links">
+   <a href="#overview">Overview</a>
+   <a href="#features">Features</a>
+   <a href="#architecture">Architecture</a>
+   <a href="#technology">Technology</a>
+   <a href="#roadmap">Roadmap</a>
+   <a href="#demo" class="nav-btn">Watch Demo ↗</a>
+  </div>
+ </div>
+</nav>
+
+<header class="hero">
+ <div class="container">
+  <div class="hero-content">
+   <span class="eyebrow">DEPI · CYBERSECURITY INCIDENT RESPONSE</span>
+   <h1>Intelligent.<br>Automated.<br><span>Proactive.</span></h1>
+   <p>
+    AegisSOC is an AI-assisted Security Operations Center
+    designed to centralize security monitoring, enrich threat
+    intelligence, analyze alerts and support incident response.
+   </p>
+   <div class="hero-actions">
+    <a class="btn" href="#demo">Explore Live Demo ↗</a>
+    <a class="btn-outline" href="#architecture">Explore Architecture ↓</a>
+   </div>
+   <div class="track">
+    <strong>Digital Egypt Pioneers Initiative (DEPI)</strong>
+    <br>Graduation Project · Cybersecurity Incident Response
+   </div>
+  </div>
+ </div>
 </header>
 
-<main>
-    <h2>Project Demonstration</h2>
-    <p>
-        Explore AegisSOC: SIEM, NSM, WAF,
-        Threat Intelligence and AI-powered alert analysis.
-    </p>
+<section id="overview">
+ <div class="container">
+  <div class="section-head">
+   <span class="section-label">01 / Project Overview</span>
+   <h2 class="section-title">One Platform.<br>Multiple Security Layers.</h2>
+   <p class="section-desc">
+    Modern security environments generate large volumes of logs
+    and alerts. AegisSOC brings multiple monitoring and analysis
+    capabilities together in a centralized SOC platform.
+   </p>
+  </div>
+  <div class="grid grid-3">
+   <article class="card problem">
+    <div class="card-icon">⚠️</div>
+    <h3>The Problem</h3>
+    <p>Modern threats, fragmented visibility and alert overload
+    make security monitoring and incident investigation challenging.</p>
+   </article>
+   <article class="card solution">
+    <div class="card-icon">💡</div>
+    <h3>Our Solution</h3>
+    <p>An integrated SIEM with threat intelligence enrichment,
+    AI-assisted analysis and coordinated security workflows.</p>
+   </article>
+   <article class="card features">
+    <div class="card-icon">🛡️</div>
+    <h3>Our Mission</h3>
+    <p>Improve security visibility, support faster alert analysis
+    and strengthen incident response operations.</p>
+   </article>
+  </div>
+ </div>
+</section>
 
-    <video controls playsinline preload="metadata">
-        <source src="AegisSOC-Demo-Compressed.mp4" type="video/mp4">
-        Your browser does not support HTML5 video.
-    </video>
+<section id="features">
+ <div class="container">
+  <div class="section-head">
+   <span class="section-label">02 / Core Capabilities</span>
+   <h2 class="section-title">Security Intelligence in Action.</h2>
+   <p class="section-desc">A multi-layered security monitoring and analysis ecosystem.</p>
+  </div>
+  <div class="grid grid-3">
+   <article class="card">
+    <div class="card-icon">📡</div>
+    <h3>Centralized SIEM</h3>
+    <p>Wazuh-based security event collection, monitoring and correlation.</p>
+   </article>
+   <article class="card">
+    <div class="card-icon">🌐</div>
+    <h3>Network Security Monitoring</h3>
+    <p>Network visibility and detection using Suricata and Zeek.</p>
+   </article>
+   <article class="card">
+    <div class="card-icon">🧠</div>
+    <h3>AI Alert Analysis</h3>
+    <p>Gemini-powered analysis to provide additional alert context and risk assessment.</p>
+   </article>
+   <article class="card">
+    <div class="card-icon">🔍</div>
+    <h3>Threat Intelligence</h3>
+    <p>IOC enrichment through VirusTotal and AlienVault OTX integrations.</p>
+   </article>
+   <article class="card">
+    <div class="card-icon">⚙️</div>
+    <h3>SOAR Workflows</h3>
+    <p>Python-based automation workflows with approval, auditing and controlled execution.</p>
+   </article>
+   <article class="card">
+    <div class="card-icon">📊</div>
+    <h3>SOC Dashboard V2</h3>
+    <p>A centralized interface for SOC alert visibility and operational analysis.</p>
+   </article>
+  </div>
+ </div>
+</section>
 
-    <p>
-        <a href="AegisSOC-Demo-Compressed.mp4" download>
-            Download Demo Video
-        </a>
-    </p>
-</main>
+<section class="architecture" id="architecture">
+ <div class="container">
+  <div class="section-head">
+   <span class="section-label">03 / System Architecture</span>
+   <h2 class="section-title">How AegisSOC Works.</h2>
+   <p class="section-desc">
+    Security telemetry flows into the centralized SIEM,
+    where integrated detection, enrichment and analysis
+    components support SOC operations.
+   </p>
+  </div>
+
+  <div class="arch-flow">
+   <div class="arch-node"><span>💻</span><strong>Endpoints</strong><small>Windows / Linux</small></div>
+   <div class="arrow">→</div>
+   <div class="arch-node"><span>🌐</span><strong>Network</strong><small>Suricata / Zeek</small></div>
+   <div class="arrow">→</div>
+   <div class="arch-node"><span>🖥️</span><strong>Web Apps</strong><small>DVWA</small></div>
+  </div>
+
+  <div class="siem">
+   <h3>🛡️ AegisSOC SIEM</h3>
+   <p>Wazuh + Custom Integrations</p>
+  </div>
+
+  <div class="arch-output">
+   <div class="output"><span>🔍</span><strong>Threat Intelligence</strong><br>VirusTotal / OTX</div>
+   <div class="output"><span>🧠</span><strong>AI Analysis</strong><br>Gemini</div>
+   <div class="output"><span>⚙️</span><strong>SOAR</strong><br>Controlled Workflows</div>
+   <div class="output"><span>📊</span><strong>Dashboard</strong><br>V2</div>
+  </div>
+
+  <div class="section-head" style="margin-top:55px">
+   <span class="section-label">AI Components</span>
+   <h2 class="section-title" style="font-size:30px">Context Beyond Alerts.</h2>
+  </div>
+  <div class="grid grid-3">
+   <article class="card">
+    <div class="card-icon">🧠</div>
+    <h3>Threat Analysis</h3>
+    <p>AI-assisted investigation and alert context using Gemini.</p>
+   </article>
+   <article class="card">
+    <div class="card-icon">📈</div>
+    <h3>Risk Assessment</h3>
+    <p>Additional severity and risk assessment to support analyst decisions.</p>
+   </article>
+   <article class="card">
+    <div class="card-icon">🔔</div>
+    <h3>Smart Alerting</h3>
+    <p>Enriched alert information to help SOC analysts prioritize investigation.</p>
+   </article>
+  </div>
+ </div>
+</section>
+
+<section id="technology">
+ <div class="container">
+  <div class="section-head">
+   <span class="section-label">04 / Technology Stack</span>
+   <h2 class="section-title">Built with Modern Technologies.</h2>
+   <p class="section-desc">The technologies represented in the AegisSOC project architecture.</p>
+  </div>
+  <div class="grid grid-3">
+   <div class="stack-item"><span class="stack-icon">🐍</span><div><strong>Python</strong><small>Automation & integrations</small></div></div>
+   <div class="stack-item"><span class="stack-icon">⚡</span><div><strong>FastAPI</strong><small>API services</small></div></div>
+   <div class="stack-item"><span class="stack-icon">🔷</span><div><strong>Wazuh</strong><small>SIEM platform</small></div></div>
+   <div class="stack-item"><span class="stack-icon">🛡️</span><div><strong>Suricata</strong><small>Network detection</small></div></div>
+   <div class="stack-item"><span class="stack-icon">🌐</span><div><strong>Zeek</strong><small>Network monitoring</small></div></div>
+   <div class="stack-item"><span class="stack-icon">✨</span><div><strong>Gemini</strong><small>AI analysis</small></div></div>
+   <div class="stack-item"><span class="stack-icon">🐳</span><div><strong>Docker</strong><small>Containerization</small></div></div>
+   <div class="stack-item"><span class="stack-icon">🐘</span><div><strong>PostgreSQL</strong><small>Database technology</small></div></div>
+   <div class="stack-item"><span class="stack-icon">⚛️</span><div><strong>React</strong><small>Frontend technology</small></div></div>
+  </div>
+ </div>
+</section>
+
+<section>
+ <div class="container">
+  <div class="section-head">
+   <span class="section-label">05 / Development Journey</span>
+   <h2 class="section-title">From Planning to Deployment.</h2>
+   <p class="section-desc">The development timeline presented in the DEPI project roadmap.</p>
+  </div>
+  <div class="timeline">
+   <div class="step"><span>📅</span><h3>Planning</h3><p>Project definition</p></div>
+   <div class="step"><span>🎨</span><h3>Design</h3><p>System architecture</p></div>
+   <div class="step"><span>💻</span><h3>Implementation</h3><p>Building components</p></div>
+   <div class="step"><span>✓</span><h3>Testing</h3><p>System validation</p></div>
+   <div class="step"><span>🚀</span><h3>Deployment</h3><p>Project delivery</p></div>
+  </div>
+  <div class="outcomes">
+   <div class="outcome">✓ Working SIEM Platform</div>
+   <div class="outcome">✓ Automated Response Workflows</div>
+   <div class="outcome">✓ Secure & Scalable Solution</div>
+  </div>
+ </div>
+</section>
+
+<section id="roadmap">
+ <div class="container">
+  <div class="section-head">
+   <span class="section-label">06 / Project Infographic</span>
+   <h2 class="section-title">AegisSOC — Project Roadmap.</h2>
+   <p class="section-desc">The DEPI project overview, architecture, technology stack and development journey.</p>
+  </div>
+  <div class="roadmap-wrap">
+   <img
+    src="AegisSOC%20Cybersecurity%20Roadmap%20Infographic.png"
+    alt="AegisSOC Cybersecurity Incident Response project roadmap"
+    loading="lazy">
+  </div>
+  <p style="text-align:center;margin-top:20px">
+   <a class="btn" href="AegisSOC%20Cybersecurity%20Roadmap%20Infographic.png" target="_blank">
+    View Full Infographic ↗
+   </a>
+  </p>
+ </div>
+</section>
+
+<section class="video-section" id="demo">
+ <div class="container">
+  <div class="section-head">
+   <span class="section-label">07 / Project Demonstration</span>
+   <h2 class="section-title">See AegisSOC in Action.</h2>
+   <p class="section-desc">
+    Explore the platform through the official project demonstration.
+   </p>
+  </div>
+  <div class="video-box">
+   <video controls playsinline preload="metadata" poster="AegisSOC%20Cybersecurity%20Roadmap%20Infographic.png">
+    <source src="AegisSOC-Demo-Compressed.mp4" type="video/mp4">
+    Your browser does not support HTML5 video.
+   </video>
+  </div>
+  <div class="video-meta">
+   <p>AEGISSOC · Official Project Demo</p>
+   <a class="btn" href="AegisSOC-Demo-Compressed.mp4" download>
+    Download Demo ↓
+   </a>
+  </div>
+ </div>
+</section>
+
+<footer>
+ <div class="container">
+  <div class="logo">AEGIS<span>SOC</span></div>
+  <p style="margin:12px 0">
+   Intelligent. Automated. Proactive.
+  </p>
+  <p>DEPI · Cybersecurity Incident Response</p>
+  <p style="margin-top:20px">
+   <strong>AegisSOC — Building a Safer Digital Egypt.</strong>
+  </p>
+  <p style="margin-top:15px">© 2026 AegisSOC Project</p>
+ </div>
+</footer>
 
 </body>
 </html>
